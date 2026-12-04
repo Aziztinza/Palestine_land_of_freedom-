@@ -532,7 +532,7 @@ func _create_main_menu() -> void:
     main_menu = CanvasLayer.new()
     main_menu.name = "MainMenu"
     main_menu.set_script(MainMenuScript)
-    main_menu.start_requested.connect(_show_profile_selection)
+    main_menu.start_requested.connect(_on_start_requested)
     add_child(main_menu)
     player.set_physics_process(false)
     player.set_process_unhandled_input(false)
@@ -567,7 +567,11 @@ func _show_profile_selection() -> void:
     profile_layer.add_child(center)
 
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(720, 430)
+    panel.custom_minimum_size = Vector2(0, 0)
+    panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    panel.custom_minimum_size.x = 420
+    panel.custom_maximum_size.x = 760
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.075, 0.065, 0.055, 1.0)
     panel_style.border_color = Color(0.72, 0.53, 0.25)
@@ -579,8 +583,20 @@ func _show_profile_selection() -> void:
     panel_style.content_margin_bottom = 24
     panel.add_theme_stylebox_override("panel", panel_style)
     center.add_child(panel)
+    center.add_theme_constant_override("margin_left", 22)
+    center.add_theme_constant_override("margin_right", 22)
 
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    scroll.custom_maximum_size.y = 620
+    panel.add_child(scroll)
     var layout := VBoxContainer.new()
+    layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    layout.add_theme_constant_override("separation", 12)
+    scroll.add_child(layout)
+
+    var heading := Label.new()
     layout.add_theme_constant_override("separation", 14)
     panel.add_child(layout)
 
@@ -597,6 +613,14 @@ func _show_profile_selection() -> void:
     intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     intro.add_theme_font_size_override("font_size", 16)
     layout.add_child(intro)
+
+    if _has_saved_progress():
+        var continue_button := Button.new()
+        continue_button.text = "متابعة آخر حفظ"
+        continue_button.custom_minimum_size = Vector2(0, 62)
+        continue_button.pressed.connect(_continue_saved_game)
+        _style_story_choice(continue_button)
+        layout.add_child(continue_button)
 
     var community_button := Button.new()
     community_button.text = "المسار الأول — حكاية المجتمع الفلسطيني\nحماية المدنيين، مساعدة العائلات، وصون الذاكرة والتراث"
@@ -623,6 +647,27 @@ func _show_profile_selection() -> void:
 
     main_menu.hide_menu()
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _on_start_requested() -> void:
+    if selected_story_path in ["community", "counterpart"] and _has_saved_progress():
+        _continue_saved_game()
+    else:
+        _show_profile_selection()
+
+func _has_saved_progress() -> bool:
+    return FileAccess.file_exists("user://palestine_save.json")
+
+func _continue_saved_game() -> void:
+    if not _has_saved_progress():
+        _show_profile_selection()
+        return
+    _load_saved_position()
+    if selected_story_path not in ["community", "counterpart"]:
+        _show_profile_selection()
+        return
+    if profile_layer != null:
+        profile_layer.visible = false
+    _start_game()
 
 func _style_story_choice(button: Button) -> void:
     var normal := StyleBoxFlat.new()
