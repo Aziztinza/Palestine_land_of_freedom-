@@ -17,6 +17,7 @@ var village_npc: CharacterBody3D
 var save_manager: Node
 var supply_box: Area3D
 var dialogue_controller: Node
+var surface_grain_texture: Texture2D
 
 func _ready() -> void:
     _create_environment()
@@ -56,6 +57,23 @@ func _unhandled_input(event: InputEvent) -> void:
                 hint_label.text = "أوصلت المؤونة إلى العائلة. أحسنت!"
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _create_surface_grain_texture() -> Texture2D:
+    var image := Image.create(64, 64, false, Image.FORMAT_RGB8)
+    for y in range(64):
+        for x in range(64):
+            var wave := sin(float(x) * 1.71 + float(y) * 0.63) * cos(float(y) * 1.37 - float(x) * 0.29)
+            var fine := sin(float(x * 13 + y * 7)) * 0.035
+            var value := clampf(0.90 + wave * 0.045 + fine, 0.78, 1.0)
+            image.set_pixel(x, y, Color(value, value, value, 1.0))
+    return ImageTexture.create_from_image(image)
+
+func _apply_surface_grain(material: StandardMaterial3D, tiling: Vector3) -> void:
+    if surface_grain_texture == null:
+        surface_grain_texture = _create_surface_grain_texture()
+    material.albedo_texture = surface_grain_texture
+    material.uv1_scale = tiling
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -112,9 +130,15 @@ func _create_environment() -> void:
     sun.set_script(DayNightScript)
     add_child(sun)
 
-    _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), _mat(Color(0.47, 0.43, 0.31)))
-    _box(self, "VillagePathBase", Vector3(5.8, 0.08, 50.0), Vector3(0, -0.015, 0), _mat(Color(0.38, 0.33, 0.26)))
-    _box(self, "VillagePath", Vector3(4.7, 0.045, 48.0), Vector3(0, 0.035, 0), _mat(Color(0.58, 0.51, 0.40)))
+    var ground_material := _mat(Color(0.47, 0.43, 0.31), 1.0)
+    _apply_surface_grain(ground_material, Vector3(8.0, 8.0, 8.0))
+    _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), ground_material)
+    var path_base_material := _mat(Color(0.38, 0.33, 0.26), 1.0)
+    _apply_surface_grain(path_base_material, Vector3(4.0, 4.0, 4.0))
+    _box(self, "VillagePathBase", Vector3(5.8, 0.08, 50.0), Vector3(0, -0.015, 0), path_base_material)
+    var path_material := _mat(Color(0.58, 0.51, 0.40), 1.0)
+    _apply_surface_grain(path_material, Vector3(3.0, 3.0, 3.0))
+    _box(self, "VillagePath", Vector3(4.7, 0.045, 48.0), Vector3(0, 0.035, 0), path_material)
     _scatter_path_stones()
 
 func _create_house(pos: Vector3, width: float, depth: float, height: float, shade: Color) -> void:
@@ -123,7 +147,9 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     root.position = pos
     add_child(root)
     var stone := _mat(shade, 1.0)
+    _apply_surface_grain(stone, Vector3(2.2, 2.2, 2.2))
     var trim := _mat(shade.darkened(0.16), 1.0)
+    _apply_surface_grain(trim, Vector3(2.8, 2.8, 2.8))
     var wood := _mat(Color(0.19, 0.105, 0.055), 0.92)
     var recess := _mat(Color(0.075, 0.065, 0.052), 1.0)
     _box(root, "RoughLimestoneWalls", Vector3(width, height, depth), Vector3(0, height / 2.0, 0), stone)
