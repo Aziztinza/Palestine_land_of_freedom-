@@ -4,6 +4,7 @@ const PlayerScript = preload("res://scripts/player.gd")
 const NPCScript = preload("res://scripts/village_npc.gd")
 const QuestManagerScript = preload("res://scripts/quest_manager.gd")
 const DayNightScript = preload("res://scripts/day_night_cycle.gd")
+const SaveManagerScript = preload("res://scripts/save_manager.gd")
 
 var player: CharacterBody3D
 var mission_marker: Node3D
@@ -12,6 +13,7 @@ var mission_label: Label
 var hint_label: Label
 var quest_manager: Node
 var village_npc: CharacterBody3D
+var save_manager: Node
 
 func _ready() -> void:
     _create_environment()
@@ -19,6 +21,8 @@ func _ready() -> void:
     _create_player()
     _create_npc()
     _create_quest_manager()
+    _create_save_manager()
+    _load_saved_position()
     _create_ui()
     _create_mission_marker()
 
@@ -32,6 +36,10 @@ func _process(_delta: float) -> void:
         mission_marker.queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
+        _save_progress()
+    if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
+        _load_saved_position()
     if event.is_action_pressed("interact"):
         if is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < 3.0:
             village_npc.interact()
@@ -235,3 +243,27 @@ func _create_quest_manager() -> void:
     quest_manager.name = "QuestManager"
     quest_manager.set_script(QuestManagerScript)
     add_child(quest_manager)
+
+func _create_save_manager() -> void:
+    save_manager = Node.new()
+    save_manager.name = "SaveManager"
+    save_manager.set_script(SaveManagerScript)
+    add_child(save_manager)
+
+func _save_progress() -> void:
+    if is_instance_valid(save_manager) and is_instance_valid(player):
+        var completed: Array[String] = []
+        if mission_done:
+            completed.append("village_arrival")
+        if is_instance_valid(village_npc) and village_npc.dialogue_index > 0:
+            completed.append("meet_amina")
+        var success: bool = save_manager.save_game(player.global_position, completed)
+        hint_label.text = "تم حفظ التقدم" if success else "تعذر حفظ التقدم"
+
+func _load_saved_position() -> void:
+    if not is_instance_valid(save_manager) or not is_instance_valid(player):
+        return
+    var data: Dictionary = save_manager.load_game()
+    var coords: Variant = data.get("player_position", [])
+    if coords is Array and coords.size() == 3:
+        player.global_position = Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
