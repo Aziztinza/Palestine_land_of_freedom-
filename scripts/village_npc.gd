@@ -43,9 +43,28 @@ func _build_visual() -> void:
     scarf_mesh.radius = 0.235
     scarf_mesh.height = 0.20
     scarf.mesh = scarf_mesh
-    scarf.position.y = 1.88
+    scarf.position = Vector3(0, 1.84, 0.015)
+    scarf.scale = Vector3(1.25, 0.62, 1.18)
     scarf.material_override = head_cover
     add_child(scarf)
+    var veil_back := MeshInstance3D.new()
+    var veil_mesh := SphereMesh.new()
+    veil_mesh.radius = 0.25
+    veil_mesh.height = 0.56
+    veil_back.mesh = veil_mesh
+    veil_back.position = Vector3(0, 1.57, 0.12)
+    veil_back.scale = Vector3(1.0, 1.15, 0.55)
+    veil_back.material_override = head_cover
+    add_child(veil_back)
+    var waist_sash := MeshInstance3D.new()
+    var sash_mesh := TorusMesh.new()
+    sash_mesh.inner_radius = 0.25
+    sash_mesh.outer_radius = 0.30
+    waist_sash.mesh = sash_mesh
+    waist_sash.position.y = 0.78
+    waist_sash.rotation_degrees.x = 90.0
+    waist_sash.material_override = head_cover
+    add_child(waist_sash)
     for side in [-1.0, 1.0]:
         var arm := MeshInstance3D.new()
         var arm_mesh := CapsuleMesh.new()
