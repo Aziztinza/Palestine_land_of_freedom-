@@ -10,7 +10,6 @@ var language_button: Button
 var settings_button: Button
 var exit_button: Button
 var settings_panel: PanelContainer
-var settings_quality: OptionButton
 var is_english := false
 
 func _ready() -> void:
@@ -129,12 +128,11 @@ func _build_menu() -> void:
     settings_title.add_theme_font_size_override("font_size", 19)
     settings_box.add_child(settings_title)
 
-    settings_quality = OptionButton.new()
-    settings_quality.add_item("جودة متوازنة")
-    settings_quality.add_item("جودة مرتفعة")
-    settings_quality.add_item("أداء أفضل")
-    settings_quality.selected = 0
-    settings_box.add_child(settings_quality)
+    var settings_note := Label.new()
+    settings_note.text = "خيارات الرسوم المتقدمة قيد التطوير"
+    settings_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    settings_note.add_theme_font_size_override("font_size", 15)
+    settings_box.add_child(settings_note)
 
 func _toggle_language() -> void:
     is_english = not is_english
