@@ -8,7 +8,7 @@ extends CharacterBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var pitch: float = -0.18
-var visual_body: MeshInstance3D
+var visual_body: Node3D
 var walk_clock := 0.0
 
 func _ready() -> void:
@@ -25,12 +25,9 @@ func _build_character() -> void:
     var skin := StandardMaterial3D.new()
     skin.albedo_color = Color(0.55, 0.36, 0.25)
     skin.roughness = 0.88
-    var body_root := Node3D.new()
-    body_root.name = "CharacterVisual"
-    visual_body = MeshInstance3D.new()
-    visual_body.name = "BodyMotion"
-    body_root.add_child(visual_body)
-    add_child(body_root)
+    visual_body = Node3D.new()
+    visual_body.name = "CharacterVisual"
+    add_child(visual_body)
     var torso := MeshInstance3D.new()
     var torso_mesh := CapsuleMesh.new()
     torso_mesh.radius = 0.29
@@ -38,7 +35,7 @@ func _build_character() -> void:
     torso.mesh = torso_mesh
     torso.position.y = 1.12
     torso.material_override = outfit
-    body_root.add_child(torso)
+    visual_body.add_child(torso)
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
     head_mesh.radius = 0.22
