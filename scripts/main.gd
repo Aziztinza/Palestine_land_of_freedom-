@@ -22,6 +22,8 @@ var surface_grain_texture: Texture2D
 var surface_normal_texture: Texture2D
 var hud_layer: CanvasLayer
 var main_menu: CanvasLayer
+var profile_layer: CanvasLayer
+var selected_story_path := ""
 var game_started := false
 
 func _ready() -> void:
@@ -526,12 +528,121 @@ func _create_main_menu() -> void:
     main_menu = CanvasLayer.new()
     main_menu.name = "MainMenu"
     main_menu.set_script(MainMenuScript)
-    main_menu.start_requested.connect(_start_game)
+    main_menu.start_requested.connect(_show_profile_selection)
     add_child(main_menu)
     player.set_physics_process(false)
     player.set_process_unhandled_input(false)
     hud_layer.visible = false
     game_started = false
+
+
+func _show_profile_selection() -> void:
+    if profile_layer != null:
+        profile_layer.visible = true
+        main_menu.hide_menu()
+        return
+    profile_layer = CanvasLayer.new()
+    profile_layer.name = "StoryPathSelection"
+    add_child(profile_layer)
+
+    var backdrop := ColorRect.new()
+    backdrop.color = Color(0.015, 0.02, 0.025, 0.94)
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    profile_layer.add_child(backdrop)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    profile_layer.add_child(center)
+
+    var panel := PanelContainer.new()
+    panel.custom_minimum_size = Vector2(720, 430)
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.075, 0.065, 0.055, 1.0)
+    panel_style.border_color = Color(0.72, 0.53, 0.25)
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(20)
+    panel_style.content_margin_left = 28
+    panel_style.content_margin_right = 28
+    panel_style.content_margin_top = 24
+    panel_style.content_margin_bottom = 24
+    panel.add_theme_stylebox_override("panel", panel_style)
+    center.add_child(panel)
+
+    var layout := VBoxContainer.new()
+    layout.add_theme_constant_override("separation", 14)
+    panel.add_child(layout)
+
+    var heading := Label.new()
+    heading.text = "اختر مسارك القصصي"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    heading.add_theme_font_size_override("font_size", 30)
+    heading.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62))
+    layout.add_child(heading)
+
+    var intro := Label.new()
+    intro.text = "اختيارك يحدد بداية الحملة وشخصياتها وحواراتها، ولا يمنح أي أفضلية في اللعب التنافسي."
+    intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    intro.add_theme_font_size_override("font_size", 16)
+    layout.add_child(intro)
+
+    var community_button := Button.new()
+    community_button.text = "المسار الأول — حكاية المجتمع الفلسطيني\nحماية المدنيين، مساعدة العائلات، وصون الذاكرة والتراث"
+    community_button.custom_minimum_size = Vector2(0, 92)
+    community_button.pressed.connect(func() -> void: _select_story_path("community"))
+    _style_story_choice(community_button)
+    layout.add_child(community_button)
+
+    var counterpart_button := Button.new()
+    counterpart_button.text = "المسار الثاني — منظور الشخصية المقابلة\nقصة خيالية تكشف تعقيدات العالم ونتائج القرارات الإنسانية"
+    counterpart_button.custom_minimum_size = Vector2(0, 92)
+    counterpart_button.pressed.connect(func() -> void: _select_story_path("counterpart"))
+    _style_story_choice(counterpart_button)
+    layout.add_child(counterpart_button)
+
+    var cancel_button := Button.new()
+    cancel_button.text = "العودة إلى القائمة"
+    cancel_button.custom_minimum_size = Vector2(0, 48)
+    cancel_button.pressed.connect(func() -> void:
+        profile_layer.visible = false
+        main_menu.show_menu()
+    )
+    layout.add_child(cancel_button)
+
+    main_menu.hide_menu()
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _style_story_choice(button: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.13, 0.105, 0.075)
+    normal.border_color = Color(0.58, 0.43, 0.22)
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 18
+    normal.content_margin_right = 18
+    normal.content_margin_top = 12
+    normal.content_margin_bottom = 12
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.22, 0.16, 0.095)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+    button.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84))
+    button.add_theme_font_size_override("font_size", 18)
+
+func _select_story_path(path_id: String) -> void:
+    if path_id not in ["community", "counterpart"]:
+        return
+    selected_story_path = path_id
+    var config := ConfigFile.new()
+    config.set_value("player", "story_path", selected_story_path)
+    config.set_value("player", "profile_created", true)
+    var save_error := config.save("user://player_profile.cfg")
+    if save_error != OK:
+        push_error("Could not save story path selection.")
+        return
+    profile_layer.visible = false
+    _start_game()
 
 func _start_game() -> void:
     game_started = true
@@ -582,7 +693,7 @@ func _create_save_manager() -> void:
 func _save_progress() -> void:
     if is_instance_valid(save_manager) and is_instance_valid(player):
         var completed: Array[String] = quest_manager.get_completed_ids()
-        var success: bool = save_manager.save_game(player.global_position, completed)
+        var success: bool = save_manager.save_game(player.global_position, completed, selected_story_path)
         hint_label.text = "تم حفظ التقدم" if success else "تعذر حفظ التقدم"
 
 func _load_saved_position() -> void:
@@ -591,6 +702,7 @@ func _load_saved_position() -> void:
     var data: Dictionary = save_manager.load_game()
     if data.is_empty():
         return
+    selected_story_path = str(data.get("story_path", selected_story_path))
     quest_manager.restore_completed(data.get("completed_quests", []))
     mission_done = quest_manager.is_quest_completed("village_arrival")
     if mission_done and is_instance_valid(mission_marker):
