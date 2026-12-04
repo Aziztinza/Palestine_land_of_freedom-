@@ -17,6 +17,8 @@ var village_npc: CharacterBody3D
 var save_manager: Node
 var supply_box: Area3D
 var dialogue_controller: Node
+var quest_list_label: Label
+var completion_banner: Label
 
 func _ready() -> void:
     _create_environment()
@@ -31,6 +33,7 @@ func _ready() -> void:
     _create_supply_box()
     quest_manager.quest_updated.connect(_on_quest_updated)
     _load_saved_position()
+    _refresh_quest_list()
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(mission_marker):
@@ -223,12 +226,36 @@ func _create_supply_box() -> void:
 func _on_quest_updated(title: String, description: String, completed: bool) -> void:
     if is_instance_valid(mission_label):
         mission_label.text = "المهمة: " + title
+    _refresh_quest_list()
     if is_instance_valid(hint_label):
         hint_label.text = description
 
 func _create_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+
+    var list_panel := PanelContainer.new()
+    list_panel.name = "QuestListPanel"
+    list_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    list_panel.offset_left = -330
+    list_panel.offset_right = -18
+    list_panel.offset_top = 18
+    layer.add_child(list_panel)
+    quest_list_label = Label.new()
+    quest_list_label.add_theme_font_size_override("font_size", 15)
+    list_panel.add_child(quest_list_label)
+
+    completion_banner = Label.new()
+    completion_banner.name = "CompletionBanner"
+    completion_banner.text = "أحسنت! اكتملت مهام القرية"
+    completion_banner.add_theme_font_size_override("font_size", 34)
+    completion_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    completion_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+    completion_banner.offset_left = -300
+    completion_banner.offset_right = 300
+    completion_banner.offset_top = 170
+    completion_banner.visible = false
+    layer.add_child(completion_banner)
 
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 18)
@@ -305,3 +332,14 @@ func _load_saved_position() -> void:
     var coords: Variant = data.get("player_position", [])
     if coords is Array and coords.size() == 3:
         player.global_position = Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
+
+func _refresh_quest_list() -> void:
+    if not is_instance_valid(quest_list_label) or not is_instance_valid(quest_manager):
+        return
+    var lines: PackedStringArray = ["قائمة المهام"]
+    for quest in quest_manager.quests:
+        var mark := "[x] " if bool(quest.completed) else "[ ] "
+        lines.append(mark + str(quest.title))
+    quest_list_label.text = "\n".join(lines)
+    if is_instance_valid(completion_banner):
+        completion_banner.visible = quest_manager.get_active_id() == ""
