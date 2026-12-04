@@ -33,11 +33,9 @@ func _process(_delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(mission_marker):
         return
     if not mission_done and player.global_position.distance_to(mission_marker.global_position) < 2.4:
-        mission_label.text = "المهمة مكتملة: وصلت إلى ساحة القرية"
-        hint_label.text = "استكشف القرية بحرية"
-        mission_done = true
-        quest_manager.complete_quest("village_arrival")
-        mission_marker.queue_free()
+        mission_done = quest_manager.complete_quest("village_arrival")
+        if mission_done:
+            mission_marker.queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
@@ -47,12 +45,11 @@ func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("interact") and is_instance_valid(player):
         if is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < 3.0:
             village_npc.interact()
-            quest_manager.complete_quest("meet_amina")
-            hint_label.text = "تحدثت مع أمينة"
+            if quest_manager.complete_quest("meet_amina"):
+                hint_label.text = "تحدثت مع أمينة"
         elif is_instance_valid(supply_box) and player.global_position.distance_to(supply_box.global_position) < 2.8:
-            if not supply_box.is_collected:
+            if not supply_box.is_collected and quest_manager.complete_quest("supply_box"):
                 supply_box.collect()
-                quest_manager.complete_quest("supply_box")
                 hint_label.text = "أوصلت المؤونة إلى العائلة. أحسنت!"
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
