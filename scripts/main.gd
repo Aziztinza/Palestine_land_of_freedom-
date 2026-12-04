@@ -1,17 +1,24 @@
 extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
+const NPCScript = preload("res://scripts/village_npc.gd")
+const QuestManagerScript = preload("res://scripts/quest_manager.gd")
+const DayNightScript = preload("res://scripts/day_night_cycle.gd")
 
 var player: CharacterBody3D
 var mission_marker: Node3D
 var mission_done := false
 var mission_label: Label
 var hint_label: Label
+var quest_manager: Node
+var village_npc: CharacterBody3D
 
 func _ready() -> void:
     _create_environment()
     _create_village()
     _create_player()
+    _create_npc()
+    _create_quest_manager()
     _create_ui()
     _create_mission_marker()
 
@@ -25,8 +32,11 @@ func _process(_delta: float) -> void:
         mission_marker.queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if event.is_action_pressed("interact") and not mission_done:
-        hint_label.text = "اتبع العلامة الذهبية إلى ساحة القرية"
+    if event.is_action_pressed("interact"):
+        if is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < 3.0:
+            village_npc.interact()
+            quest_manager.complete_quest("meet_amina")
+            hint_label.text = "تحدثت مع أمينة"
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -81,6 +91,7 @@ func _create_environment() -> void:
     sun.rotation_degrees = Vector3(-48, -32, 0)
     sun.light_energy = 1.25
     sun.shadow_enabled = true
+    sun.set_script(DayNightScript)
     add_child(sun)
 
     _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), _mat(Color(0.47, 0.43, 0.31)))
@@ -151,7 +162,8 @@ func _create_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Player"
     player.set_script(PlayerScript)
-    player.position = Vector3(0, 0.3, 17)
+    player.position = Vector3(0, 0.0, 17)
+    player.add_to_group("player")
     add_child(player)
 
 func _create_mission_marker() -> void:
@@ -210,3 +222,16 @@ func _create_ui() -> void:
     hint_label.text = "WASD للحركة · Space للقفز · E للتلميح · Esc لتحرير المؤشر"
     hint_label.add_theme_font_size_override("font_size", 13)
     box.add_child(hint_label)
+
+func _create_npc() -> void:
+    village_npc = CharacterBody3D.new()
+    village_npc.name = "Amina"
+    village_npc.set_script(NPCScript)
+    village_npc.position = Vector3(-4.5, 0.0, -1.5)
+    add_child(village_npc)
+
+func _create_quest_manager() -> void:
+    quest_manager = Node.new()
+    quest_manager.name = "QuestManager"
+    quest_manager.set_script(QuestManagerScript)
+    add_child(quest_manager)
