@@ -73,10 +73,7 @@ func _physics_process(delta: float) -> void:
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
     var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
 
-    if direction.length() > 0.01:
-        velocity.x = move_toward(velocity.x, direction.x * move_speed, acceleration * delta)
-        velocity.z = move_toward(velocity.z, direction.z * move_speed, acceleration * delta)
-    else:
+    if direction.length() <= 0.01:
         velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
