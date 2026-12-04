@@ -30,7 +30,9 @@ func _ready() -> void:
     _create_environment()
     _create_village()
     _create_player()
+    _load_player_profile()
     _create_npc()
+    _apply_story_path()
     _create_quest_manager()
     _create_save_manager()
     _create_dialogue_controller()
@@ -535,6 +537,14 @@ func _create_main_menu() -> void:
     hud_layer.visible = false
     game_started = false
 
+
+func _load_player_profile() -> void:
+    var config := ConfigFile.new()
+    var load_error := config.load("user://player_profile.cfg")
+    if load_error == OK:
+        var saved_path := str(config.get_value("player", "story_path", ""))
+        if saved_path in ["community", "counterpart"]:
+            selected_story_path = saved_path
 
 func _show_profile_selection() -> void:
     if profile_layer != null:
