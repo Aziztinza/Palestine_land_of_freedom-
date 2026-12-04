@@ -224,7 +224,7 @@ func _create_terrain(material: StandardMaterial3D) -> void:
     for z in range(cells):
         for x in range(cells):
             var i := z * (cells + 1) + x
-            indices.append_array(PackedInt32Array([i, i + cells + 1, i + 1, i + 1, i + cells + 1, i + cells + 2]))
+            indices.append_array(PackedInt32Array([i, i + 1, i + cells + 1, i + 1, i + cells + 2, i + cells + 1]))
     var surface_tool := SurfaceTool.new()
     surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
     surface_tool.set_material(material)

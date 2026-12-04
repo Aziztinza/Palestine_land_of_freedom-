@@ -14,6 +14,7 @@ var arm_parts: Array[MeshInstance3D] = []
 var leg_parts: Array[MeshInstance3D] = []
 var character_skeleton: Skeleton3D
 var animated_bones: Dictionary = {}
+var ARM_DOWN := float(OS.get_environment("RV_ARM")) if OS.get_environment("RV_ARM") != "" else 1.2
 var animation_player: AnimationPlayer
 var animation_clips: Dictionary = {}
 var current_animation_state := ""
@@ -196,7 +197,12 @@ func _animate_rigged_character() -> void:
         var angle := swing * side
         if bone_name.begins_with("thigh"):
             angle = -swing * side * 1.15
-        character_skeleton.set_bone_pose_rotation(bone_index, Quaternion(Vector3.RIGHT, angle))
+        var q := Quaternion(Vector3.RIGHT, angle)
+        if bone_name.begins_with("upperarm"):
+            # Rest pose is a T-pose: bring the arms down to the sides, then swing.
+            q = Quaternion(Vector3.BACK, ARM_DOWN * side) * Quaternion(Vector3.RIGHT, angle)
+        var rest_q: Quaternion = character_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+        character_skeleton.set_bone_pose_rotation(bone_index, rest_q * q)
 
 func _animate_procedural_character(delta: float, moving: bool, running: bool) -> void:
     if moving:
