@@ -204,7 +204,7 @@ func _create_terrain(material: StandardMaterial3D) -> void:
             var px := -extent + float(x) * (extent * 2.0 / float(cells))
             var pz := -extent + float(z) * (extent * 2.0 / float(cells))
             var distance_from_village := Vector2(px, pz).length()
-            var blend := smoothstep(10.0, 31.0, distance_from_village)
+            var blend := smoothstep(30.0, 50.0, distance_from_village)
             var broad := noise.get_noise_2d(px, pz)
             var detail := noise.get_noise_2d(px * 2.6 + 70.0, pz * 2.6 - 30.0)
             var elevation := (broad * 3.4 + detail * 0.42) * blend
@@ -214,14 +214,14 @@ func _create_terrain(material: StandardMaterial3D) -> void:
         for x in range(cells):
             var i := z * (cells + 1) + x
             indices.append_array(PackedInt32Array([i, i + cells + 1, i + 1, i + 1, i + cells + 1, i + cells + 2]))
-    var arrays := []
-    arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX] = vertices
-    arrays[Mesh.ARRAY_TEX_UV] = uvs
-    arrays[Mesh.ARRAY_INDEX] = indices
-    var terrain_mesh := ArrayMesh.new()
-    terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-    terrain_mesh.surface_set_material(0, material)
+    var surface_tool := SurfaceTool.new()
+    surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+    surface_tool.set_material(material)
+    for vertex_index in indices:
+        surface_tool.set_uv(uvs[vertex_index])
+        surface_tool.add_vertex(vertices[vertex_index])
+    surface_tool.generate_normals()
+    var terrain_mesh := surface_tool.commit()
     var terrain_body := StaticBody3D.new()
     terrain_body.name = "NaturalTerrain"
     add_child(terrain_body)
