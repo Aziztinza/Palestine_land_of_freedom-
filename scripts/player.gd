@@ -12,12 +12,27 @@ var visual_body: Node3D
 var walk_clock := 0.0
 var arm_parts: Array[MeshInstance3D] = []
 var leg_parts: Array[MeshInstance3D] = []
+var character_skeleton: Skeleton3D
+var animated_bones: Dictionary = {}
 
 func _ready() -> void:
     _build_character()
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _build_character() -> void:
+    var model_path := "res://assets/characters/player/Superhero_Male_FullBody.gltf"
+    if ResourceLoader.exists(model_path):
+        var imported_character := load(model_path) as PackedScene
+        if imported_character != null:
+            visual_body = Node3D.new()
+            visual_body.name = "CharacterVisual"
+            add_child(visual_body)
+            var imported_model := imported_character.instantiate()
+            imported_model.name = "RiggedPlayerModel"
+            visual_body.add_child(imported_model)
+            _cache_character_skeleton(imported_model)
+            _create_player_collision_and_camera()
+            return
     var outfit := StandardMaterial3D.new()
     outfit.albedo_color = Color(0.16, 0.23, 0.30)
     outfit.roughness = 0.92
@@ -75,6 +90,9 @@ func _build_character() -> void:
         visual_body.add_child(leg)
         leg_parts.append(leg)
 
+    _create_player_collision_and_camera()
+
+func _create_player_collision_and_camera() -> void:
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
     shape.radius = 0.38
@@ -98,6 +116,30 @@ func _build_character() -> void:
     camera.current = true
     camera.fov = 70.0
     spring.add_child(camera)
+
+func _cache_character_skeleton(root: Node) -> void:
+    var skeletons := root.find_children("*", "Skeleton3D", true, false)
+    if skeletons.is_empty():
+        return
+    character_skeleton = skeletons[0] as Skeleton3D
+    for bone_name in ["upperarm_l", "upperarm_r", "thigh_l", "thigh_r"]:
+        var bone_index := character_skeleton.find_bone(bone_name)
+        if bone_index >= 0:
+            animated_bones[bone_name] = bone_index
+
+func _animate_rigged_character() -> void:
+    if character_skeleton == null:
+        return
+    var moving := Vector2(velocity.x, velocity.z).length() > 0.15 and is_on_floor()
+    var stride := sin(walk_clock) if moving else 0.0
+    var swing := 0.32 * stride
+    for bone_name in animated_bones:
+        var bone_index: int = animated_bones[bone_name]
+        var side := -1.0 if bone_name.ends_with("_l") else 1.0
+        var angle := swing * side
+        if bone_name.begins_with("thigh"):
+            angle = -swing * side * 1.15
+        character_skeleton.set_bone_pose_rotation(bone_index, Quaternion(Vector3.RIGHT, angle))
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -140,3 +182,4 @@ func _physics_process(delta: float) -> void:
         for limb in leg_parts:
             limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
     move_and_slide()
+    _animate_rigged_character()
