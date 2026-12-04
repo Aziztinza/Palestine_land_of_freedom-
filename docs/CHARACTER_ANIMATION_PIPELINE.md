@@ -41,7 +41,7 @@ When a matching clip exists, the controller plays it with a short crossfade. If 
 4. Ensure the final character scene exposes the clips through an `AnimationPlayer`.
 5. Use names containing the recognized fragments above, or update the keyword map in `scripts/player.gd`.
 6. Add a proper `AnimationTree` state machine and blend spaces when the final clips are available.
-7. Connect an interaction animation to the dialogue/interact events.
+7. The player now requests the `interact` clip for 1.35 seconds when dialogue with Amina begins. If no matching clip exists, the controller safely falls back to its procedural animation.
 8. Test idle, walk, run, jump, landing, and interaction in the actual project scene.
 
 ## Character quality gate
@@ -66,4 +66,4 @@ Do not mark a character as final until all of these pass:
 
 ## Honest project status
 
-The repository contains an installer, runtime fallbacks, and animation-clip detection in the player controller. The character pack and separate animation library are external downloads; their presence in the repository has not been verified. Retargeting, an AnimationTree state machine, final character art, and visual playtesting remain outstanding. Headless import tests cannot confirm visual quality.
+The repository contains an installer, runtime fallbacks, and animation-clip detection in the player controller. The character pack and separate animation library are external downloads; their presence in the repository has not been verified. Retargeting, an AnimationTree state machine, final character art, and visual playtesting remain outstanding. The dialogue event is now connected to the optional interaction clip, but the clip itself is only visible if the imported character asset provides a matching animation. Headless import tests cannot confirm visual quality.
