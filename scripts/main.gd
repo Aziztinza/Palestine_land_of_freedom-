@@ -279,6 +279,16 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     root.add_child(collision)
 
 func _create_olive_tree(pos: Vector3, scale_factor: float = 1.0) -> void:
+    var imported_tree_path := "res://assets/environment/tree_small_02.gltf"
+    if ResourceLoader.exists(imported_tree_path):
+        var imported_tree_scene := load(imported_tree_path) as PackedScene
+        if imported_tree_scene != null:
+            var imported_tree := imported_tree_scene.instantiate()
+            imported_tree.position = pos
+            imported_tree.scale = Vector3.ONE * scale_factor * 1.7
+            imported_tree.name = "PhotorealTree"
+            add_child(imported_tree)
+            return
     var root := Node3D.new()
     root.position = pos
     add_child(root)
@@ -350,6 +360,22 @@ func _create_village() -> void:
     _create_dry_shrubs()
 
 func _create_rocky_horizon() -> void:
+    var imported_rock_path := "res://assets/environment/boulder_01.gltf"
+    if ResourceLoader.exists(imported_rock_path):
+        var imported_rock_scene := load(imported_rock_path) as PackedScene
+        if imported_rock_scene != null:
+            for ridge_index in range(13):
+                var ridge := Node3D.new()
+                ridge.position = Vector3(-58.0 + float(ridge_index) * 9.5, -1.0, -47.0 - float(ridge_index % 3) * 5.0)
+                add_child(ridge)
+                for rock_index in range(5):
+                    var rock := imported_rock_scene.instantiate()
+                    rock.position = Vector3(float(rock_index) * 2.0 - 4.0, 1.0 + float((ridge_index + rock_index) % 3) * 0.8, float(rock_index % 2) * 1.8)
+                    var rock_scale := 1.4 + float((ridge_index + rock_index) % 3) * 0.35
+                    rock.scale = Vector3.ONE * rock_scale
+                    rock.rotation_degrees = Vector3(float(rock_index * 7), float(ridge_index * 13), float(rock_index * 5 - 8))
+                    ridge.add_child(rock)
+            return
     var rock_shades := [
         _mat(Color(0.43, 0.39, 0.31), 1.0),
         _mat(Color(0.49, 0.43, 0.34), 1.0),
