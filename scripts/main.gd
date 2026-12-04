@@ -12,6 +12,7 @@ var player: CharacterBody3D
 var mission_marker: Node3D
 var mission_done := false
 var mission_label: Label
+var mission_progress_label: Label
 var hint_label: Label
 var quest_manager: Node
 var village_npc: CharacterBody3D
@@ -499,6 +500,9 @@ func _on_quest_updated(title: String, description: String, completed: bool) -> v
         mission_label.text = "المهمة: " + title
     if is_instance_valid(hint_label):
         hint_label.text = description
+    if is_instance_valid(mission_progress_label) and is_instance_valid(quest_manager):
+        var progress: Dictionary = quest_manager.get_progress()
+        mission_progress_label.text = "تقدم الحملة: %d / %d" % [int(progress.completed), int(progress.total)]
 
 func _create_ui() -> void:
     hud_layer = CanvasLayer.new()
@@ -507,7 +511,11 @@ func _create_ui() -> void:
 
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 18)
-    panel.custom_minimum_size = Vector2(520, 132)
+    panel.custom_minimum_size = Vector2(0, 0)
+    panel.anchor_left = 0.02
+    panel.anchor_top = 0.025
+    panel.anchor_right = 0.48
+    panel.anchor_bottom = 0.23
     hud_layer.add_child(panel)
 
     var box := VBoxContainer.new()
@@ -532,7 +540,7 @@ func _create_main_menu() -> void:
     main_menu = CanvasLayer.new()
     main_menu.name = "MainMenu"
     main_menu.set_script(MainMenuScript)
-    main_menu.start_requested.connect(_on_start_requested)
+    main_menu.start_requested.connect(_show_profile_selection)
     add_child(main_menu)
     player.set_physics_process(false)
     player.set_process_unhandled_input(false)
