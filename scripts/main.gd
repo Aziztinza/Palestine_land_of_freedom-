@@ -54,6 +54,8 @@ func _process(_delta: float) -> void:
             mission_marker.queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
+    if not game_started:
+        return
     if event is InputEventKey and event.pressed and event.keycode == KEY_F5:
         _save_progress()
     if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
