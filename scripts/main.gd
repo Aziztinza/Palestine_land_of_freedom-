@@ -51,6 +51,8 @@ func _unhandled_input(event: InputEvent) -> void:
         if dialogue_controller.is_dialogue_active():
             dialogue_controller.advance_dialogue()
         elif is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < village_npc.interaction_distance:
+            if player.has_method("play_interaction_animation"):
+                player.play_interaction_animation(1.35)
             dialogue_controller.start_dialogue(village_npc.character_name, village_npc.dialogue_lines)
         elif is_instance_valid(supply_box) and player.global_position.distance_to(supply_box.global_position) < 2.8:
             if not supply_box.is_collected and quest_manager.complete_quest("supply_box"):
