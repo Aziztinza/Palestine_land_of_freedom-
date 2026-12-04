@@ -17,6 +17,7 @@ var animated_bones: Dictionary = {}
 var animation_player: AnimationPlayer
 var animation_clips: Dictionary = {}
 var current_animation_state := ""
+var interaction_animation_time := 0.0
 
 const ANIMATION_KEYWORDS := {
     "idle": ["idle", "stand", "breath"],
@@ -178,6 +179,11 @@ func _play_character_animation(state: String) -> bool:
     animation_player.speed_scale = 1.15 if state == "run" else 1.0
     return true
 
+func play_interaction_animation(duration: float = 1.2) -> void:
+    interaction_animation_time = maxf(duration, 0.0)
+    if interaction_animation_time > 0.0:
+        _play_character_animation("interact")
+
 func _animate_rigged_character() -> void:
     if character_skeleton == null:
         return
@@ -245,6 +251,10 @@ func _physics_process(delta: float) -> void:
         desired_state = "jump"
     elif moving:
         desired_state = "run" if running else "walk"
+
+    if interaction_animation_time > 0.0:
+        interaction_animation_time = maxf(interaction_animation_time - delta, 0.0)
+        desired_state = "interact"
 
     var has_imported_clip := _play_character_animation(desired_state)
     if not has_imported_clip:
