@@ -16,19 +16,63 @@ func _ready() -> void:
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _build_character() -> void:
-    var capsule := CapsuleMesh.new()
-    capsule.radius = 0.38
-    capsule.height = 1.65
-    var body_mesh := MeshInstance3D.new()
-    body_mesh.name = "CharacterVisual"
-    visual_body = body_mesh
-    body_mesh.mesh = capsule
-    body_mesh.position.y = 0.92
-    var material := StandardMaterial3D.new()
-    material.albedo_color = Color(0.18, 0.29, 0.42)
-    material.roughness = 0.9
-    body_mesh.material_override = material
-    add_child(body_mesh)
+    var outfit := StandardMaterial3D.new()
+    outfit.albedo_color = Color(0.16, 0.23, 0.30)
+    outfit.roughness = 0.92
+    var trousers := StandardMaterial3D.new()
+    trousers.albedo_color = Color(0.12, 0.14, 0.16)
+    trousers.roughness = 0.96
+    var skin := StandardMaterial3D.new()
+    skin.albedo_color = Color(0.55, 0.36, 0.25)
+    skin.roughness = 0.88
+    var body_root := Node3D.new()
+    body_root.name = "CharacterVisual"
+    visual_body = MeshInstance3D.new()
+    visual_body.name = "BodyMotion"
+    body_root.add_child(visual_body)
+    add_child(body_root)
+    var torso := MeshInstance3D.new()
+    var torso_mesh := CapsuleMesh.new()
+    torso_mesh.radius = 0.29
+    torso_mesh.height = 0.92
+    torso.mesh = torso_mesh
+    torso.position.y = 1.12
+    torso.material_override = outfit
+    body_root.add_child(torso)
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.22
+    head_mesh.height = 0.48
+    head.mesh = head_mesh
+    head.position = Vector3(0, 1.78, 0)
+    head.material_override = skin
+    body_root.add_child(head)
+    var hair := MeshInstance3D.new()
+    var hair_mesh := SphereMesh.new()
+    hair_mesh.radius = 0.225
+    hair_mesh.height = 0.25
+    hair.mesh = hair_mesh
+    hair.position = Vector3(0, 1.91, 0.015)
+    hair.material_override = trousers
+    body_root.add_child(hair)
+    for side in [-1.0, 1.0]:
+        var arm := MeshInstance3D.new()
+        var arm_mesh := CapsuleMesh.new()
+        arm_mesh.radius = 0.105
+        arm_mesh.height = 0.72
+        arm.mesh = arm_mesh
+        arm.position = Vector3(side * 0.36, 1.13, 0)
+        arm.rotation_degrees.z = side * -9.0
+        arm.material_override = outfit
+        body_root.add_child(arm)
+        var leg := MeshInstance3D.new()
+        var leg_mesh := CapsuleMesh.new()
+        leg_mesh.radius = 0.13
+        leg_mesh.height = 0.72
+        leg.mesh = leg_mesh
+        leg.position = Vector3(side * 0.16, 0.43, 0)
+        leg.material_override = trousers
+        body_root.add_child(leg)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -86,7 +130,7 @@ func _physics_process(delta: float) -> void:
         velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
         walk_clock += delta * (12.0 if running else 8.0)
-        visual_body.position.y = 0.92 + absf(sin(walk_clock)) * (0.09 if running else 0.045)
+        visual_body.position.y = absf(sin(walk_clock)) * (0.07 if running else 0.035)
     else:
-        visual_body.position.y = move_toward(visual_body.position.y, 0.92, delta * 3.0)
+        visual_body.position.y = move_toward(visual_body.position.y, 0.0, delta * 3.0)
     move_and_slide()
