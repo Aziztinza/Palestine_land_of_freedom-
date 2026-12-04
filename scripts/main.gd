@@ -38,6 +38,7 @@ func _ready() -> void:
     _create_supply_box()
     quest_manager.quest_updated.connect(_on_quest_updated)
     _load_saved_position()
+    RealisticVisuals.apply.call_deferred(self)
 
 func _process(_delta: float) -> void:
     if not game_started:
@@ -264,7 +265,7 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     _box(root, "DoorLeftJamb", Vector3(0.16, 2.12, 0.20), Vector3(-0.66, 1.06, -depth / 2.0 - 0.09), trim)
     _box(root, "DoorRightJamb", Vector3(0.16, 2.12, 0.20), Vector3(0.66, 1.06, -depth / 2.0 - 0.09), trim)
     for side in [-1.0, 1.0]:
-        var wx := side * width * 0.29
+        var wx: float = side * width * 0.29
         _box(root, "WindowRecess", Vector3(1.12, 1.05, 0.10), Vector3(wx, height * 0.62, -depth / 2.0 - 0.07), recess)
         _box(root, "WindowShadow", Vector3(0.84, 0.78, 0.06), Vector3(wx, height * 0.62, -depth / 2.0 - 0.13), _mat(Color(0.12, 0.19, 0.20), 0.35))
         _box(root, "WindowSill", Vector3(1.32, 0.13, 0.30), Vector3(wx, height * 0.62 - 0.56, -depth / 2.0 - 0.12), trim)
