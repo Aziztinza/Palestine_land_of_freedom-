@@ -6,6 +6,7 @@ const QuestManagerScript = preload("res://scripts/quest_manager.gd")
 const DayNightScript = preload("res://scripts/day_night_cycle.gd")
 const SaveManagerScript = preload("res://scripts/save_manager.gd")
 const DialogueControllerScript = preload("res://scripts/dialogue_controller.gd")
+const MainMenuScript = preload("res://scripts/main_menu.gd")
 
 var player: CharacterBody3D
 var mission_marker: Node3D
@@ -19,6 +20,9 @@ var supply_box: Area3D
 var dialogue_controller: Node
 var surface_grain_texture: Texture2D
 var surface_normal_texture: Texture2D
+var hud_layer: CanvasLayer
+var main_menu: CanvasLayer
+var game_started := false
 
 func _ready() -> void:
     _create_environment()
@@ -29,12 +33,15 @@ func _ready() -> void:
     _create_save_manager()
     _create_dialogue_controller()
     _create_ui()
+    _create_main_menu()
     _create_mission_marker()
     _create_supply_box()
     quest_manager.quest_updated.connect(_on_quest_updated)
     _load_saved_position()
 
 func _process(_delta: float) -> void:
+    if not game_started:
+        return
     if not is_instance_valid(player) or not is_instance_valid(mission_marker):
         return
     if not mission_done and player.global_position.distance_to(mission_marker.global_position) < 2.4:
@@ -59,7 +66,8 @@ func _unhandled_input(event: InputEvent) -> void:
                 supply_box.collect()
                 hint_label.text = "أوصلت المؤونة إلى العائلة. أحسنت!"
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        if game_started:
+            _pause_to_menu()
 
 func _create_surface_grain_texture() -> Texture2D:
     # Build a small deterministic stone/soil texture once at startup.
@@ -487,13 +495,14 @@ func _on_quest_updated(title: String, description: String, completed: bool) -> v
         hint_label.text = description
 
 func _create_ui() -> void:
-    var layer := CanvasLayer.new()
-    add_child(layer)
+    hud_layer = CanvasLayer.new()
+    hud_layer.name = "GameplayHUD"
+    add_child(hud_layer)
 
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 18)
     panel.custom_minimum_size = Vector2(520, 132)
-    layer.add_child(panel)
+    hud_layer.add_child(panel)
 
     var box := VBoxContainer.new()
     panel.add_child(box)
@@ -512,6 +521,32 @@ func _create_ui() -> void:
     hint_label.text = "WASD للحركة · Shift للركض · Space للقفز · E للتفاعل · F5 حفظ · F9 تحميل"
     hint_label.add_theme_font_size_override("font_size", 13)
     box.add_child(hint_label)
+
+func _create_main_menu() -> void:
+    main_menu = CanvasLayer.new()
+    main_menu.name = "MainMenu"
+    main_menu.set_script(MainMenuScript)
+    main_menu.start_requested.connect(_start_game)
+    add_child(main_menu)
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    hud_layer.visible = false
+    game_started = false
+
+func _start_game() -> void:
+    game_started = true
+    main_menu.hide_menu()
+    hud_layer.visible = true
+    player.set_physics_process(true)
+    player.set_process_unhandled_input(true)
+    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _pause_to_menu() -> void:
+    game_started = false
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    hud_layer.visible = false
+    main_menu.show_menu()
 
 func _create_dialogue_controller() -> void:
     dialogue_controller = Node.new()
