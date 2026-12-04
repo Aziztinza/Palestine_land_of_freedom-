@@ -21,5 +21,7 @@ jobs:
         run: godot --headless --editor --path . --quit
       - name: Run quest progression tests
         run: godot --headless --path . --script res://tests/quest_manager_test.gd
+      - name: Run dialogue controller tests
+        run: godot --headless --path . --script res://tests/dialogue_controller_test.gd
       - name: Launch main scene briefly
         run: timeout 20s godot --headless --path . --quit-after 5
