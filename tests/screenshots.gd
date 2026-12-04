@@ -23,6 +23,7 @@ func _run() -> void:
     var main = load("res://main.tscn").instantiate()
     root.add_child(main)
     await _frames(6)
+    await _shot("0_menu")
     if main.has_method("_start_game"):
         main._start_game()
     await _frames(8)

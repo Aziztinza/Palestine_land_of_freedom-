@@ -40,7 +40,7 @@ static func apply(main: Node3D) -> void:
     var walls := pbr("old_sandstone_02", 3.2, Color(1.0, 0.97, 0.9))
     var trim := pbr("large_sandstone_blocks_01", 2.4, Color(0.95, 0.92, 0.86))
     var roof := pbr("white_plaster_rough_01", 2.5, Color(0.9, 0.88, 0.82))
-    var ground := pbr("dry_ground_01", 4.0, Color(1.0, 0.96, 0.88))
+    var ground := pbr("dry_ground_01", 4.0, Color(0.62, 0.55, 0.45))
     var path := pbr("stone_pathway", 3.0)
     var path_base := pbr("rocky_terrain_02", 3.0, Color(0.85, 0.8, 0.72))
     for n in main.find_children("*", "MeshInstance3D", true, false):
@@ -56,7 +56,18 @@ static func apply(main: Node3D) -> void:
                 elif trim:
                     mi.material_override = trim
             "RollingTerrainSurface":
-                if ground: mi.material_override = ground
+                var dbg := OS.get_environment("RV_GROUND")
+                if dbg == "none":
+                    pass
+                elif dbg == "nonormal" and ground:
+                    var g2 := ground.duplicate() as StandardMaterial3D
+                    g2.normal_enabled = false
+                    mi.material_override = g2
+                elif dbg == "norough" and ground:
+                    var g3 := ground.duplicate() as StandardMaterial3D
+                    g3.roughness_texture = null
+                    mi.material_override = g3
+                elif ground: mi.material_override = ground
             "VillagePath":
                 if path: mi.material_override = path
             "VillagePathBase":
@@ -82,10 +93,10 @@ static func _setup_environment(main: Node3D) -> void:
         env.sky = sky
         env.background_mode = Environment.BG_SKY
         env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-        env.ambient_light_energy = 1.0
+        env.ambient_light_energy = 0.7
         env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_ACES
-    env.tonemap_exposure = 1.0
+    env.tonemap_exposure = 0.8
     env.tonemap_white = 6.0
     env.glow_enabled = true
     env.glow_intensity = 0.35
