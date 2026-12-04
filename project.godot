@@ -44,3 +44,7 @@ interact={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
+
+[gui]
+
+theme/custom_font="res://fonts/Cairo.ttf"
