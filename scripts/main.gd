@@ -703,6 +703,7 @@ func _load_saved_position() -> void:
     if data.is_empty():
         return
     selected_story_path = str(data.get("story_path", selected_story_path))
+    _apply_story_path()
     quest_manager.restore_completed(data.get("completed_quests", []))
     mission_done = quest_manager.is_quest_completed("village_arrival")
     if mission_done and is_instance_valid(mission_marker):
