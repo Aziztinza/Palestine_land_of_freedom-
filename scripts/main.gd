@@ -18,6 +18,7 @@ var save_manager: Node
 var supply_box: Area3D
 var dialogue_controller: Node
 var surface_grain_texture: Texture2D
+var surface_normal_texture: Texture2D
 
 func _ready() -> void:
     _create_environment()
@@ -59,14 +60,43 @@ func _unhandled_input(event: InputEvent) -> void:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _create_surface_grain_texture() -> Texture2D:
-    var image := Image.create(64, 64, false, Image.FORMAT_RGB8)
-    for y in range(64):
-        for x in range(64):
-            var wave := sin(float(x) * 1.71 + float(y) * 0.63) * cos(float(y) * 1.37 - float(x) * 0.29)
-            var fine := sin(float(x * 13 + y * 7)) * 0.035
-            var value := clampf(0.90 + wave * 0.045 + fine, 0.78, 1.0)
-            image.set_pixel(x, y, Color(value, value, value, 1.0))
-    return ImageTexture.create_from_image(image)
+    # Build a small deterministic stone/soil texture once at startup.
+    # Layered noise avoids the obvious repeating geometric pattern of the old grain.
+    const texture_size := 128
+    var noise := FastNoiseLite.new()
+    noise.seed = 7319
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    noise.frequency = 0.075
+    noise.fractal_octaves = 3
+    noise.fractal_gain = 0.48
+    var heights := PackedFloat32Array()
+    heights.resize(texture_size * texture_size)
+    var albedo_image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGB8)
+    for y in range(texture_size):
+        for x in range(texture_size):
+            var broad := noise.get_noise_2d(float(x), float(y))
+            var fine := noise.get_noise_2d(float(x) * 3.7 + 19.0, float(y) * 3.7 - 11.0)
+            var height_value := broad * 0.72 + fine * 0.28
+            heights[y * texture_size + x] = height_value
+            var shade := clampf(0.82 + height_value * 0.16, 0.58, 1.0)
+            albedo_image.set_pixel(x, y, Color(shade, shade, shade, 1.0))
+
+    var normal_image := Image.create(texture_size, texture_size, false, Image.FORMAT_RGB8)
+    for y in range(texture_size):
+        for x in range(texture_size):
+            var left := heights[y * texture_size + posmod(x - 1, texture_size)]
+            var right := heights[y * texture_size + posmod(x + 1, texture_size)]
+            var up := heights[posmod(y - 1, texture_size) * texture_size + x]
+            var down := heights[posmod(y + 1, texture_size) * texture_size + x]
+            var normal := Vector3((left - right) * 1.8, (up - down) * 1.8, 1.0).normalized()
+            normal_image.set_pixel(x, y, Color(
+                normal.x * 0.5 + 0.5,
+                normal.y * 0.5 + 0.5,
+                normal.z * 0.5 + 0.5,
+                1.0
+            ))
+    surface_normal_texture = ImageTexture.create_from_image(normal_image)
+    return ImageTexture.create_from_image(albedo_image)
 
 func _apply_surface_grain(material: StandardMaterial3D, tiling: Vector3) -> void:
     if surface_grain_texture == null:
@@ -74,6 +104,9 @@ func _apply_surface_grain(material: StandardMaterial3D, tiling: Vector3) -> void
     material.albedo_texture = surface_grain_texture
     material.uv1_scale = tiling
     material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+    material.normal_enabled = true
+    material.normal_texture = surface_normal_texture
+    material.normal_scale = 0.32
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
