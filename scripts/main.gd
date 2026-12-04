@@ -43,6 +43,7 @@ func _ready() -> void:
     _create_supply_box()
     quest_manager.quest_updated.connect(_on_quest_updated)
     _load_saved_position()
+    RealisticVisuals.apply.call_deferred(self)
 
 func _process(_delta: float) -> void:
     if not game_started:
