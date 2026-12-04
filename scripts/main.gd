@@ -23,11 +23,11 @@ func _ready() -> void:
     _create_npc()
     _create_quest_manager()
     _create_save_manager()
-    _load_saved_position()
     _create_ui()
     _create_mission_marker()
     _create_supply_box()
     quest_manager.quest_updated.connect(_on_quest_updated)
+    _load_saved_position()
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(mission_marker):
@@ -274,10 +274,7 @@ func _create_save_manager() -> void:
 
 func _save_progress() -> void:
     if is_instance_valid(save_manager) and is_instance_valid(player):
-        var completed: Array[String] = []
-        if mission_done:
-            completed.append("village_arrival")
-        completed = quest_manager.get_completed_ids()
+        var completed: Array[String] = quest_manager.get_completed_ids()
         var success: bool = save_manager.save_game(player.global_position, completed)
         hint_label.text = "تم حفظ التقدم" if success else "تعذر حفظ التقدم"
 
@@ -291,6 +288,8 @@ func _load_saved_position() -> void:
     mission_done = quest_manager.is_quest_completed("village_arrival")
     if mission_done and is_instance_valid(mission_marker):
         mission_marker.queue_free()
+    if quest_manager.is_quest_completed("supply_box") and is_instance_valid(supply_box):
+        supply_box.queue_free()
     var coords: Variant = data.get("player_position", [])
     if coords is Array and coords.size() == 3:
         player.global_position = Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
