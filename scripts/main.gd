@@ -14,6 +14,7 @@ var hint_label: Label
 var quest_manager: Node
 var village_npc: CharacterBody3D
 var save_manager: Node
+var supply_box: Area3D
 
 func _ready() -> void:
     _create_environment()
@@ -25,6 +26,8 @@ func _ready() -> void:
     _load_saved_position()
     _create_ui()
     _create_mission_marker()
+    _create_supply_box()
+    quest_manager.quest_updated.connect(_on_quest_updated)
 
 func _process(_delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(mission_marker):
@@ -33,6 +36,7 @@ func _process(_delta: float) -> void:
         mission_label.text = "المهمة مكتملة: وصلت إلى ساحة القرية"
         hint_label.text = "استكشف القرية بحرية"
         mission_done = true
+        quest_manager.complete_quest("village_arrival")
         mission_marker.queue_free()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,11 +44,16 @@ func _unhandled_input(event: InputEvent) -> void:
         _save_progress()
     if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
         _load_saved_position()
-    if event.is_action_pressed("interact"):
+    if event.is_action_pressed("interact") and is_instance_valid(player):
         if is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < 3.0:
             village_npc.interact()
             quest_manager.complete_quest("meet_amina")
             hint_label.text = "تحدثت مع أمينة"
+        elif is_instance_valid(supply_box) and player.global_position.distance_to(supply_box.global_position) < 2.8:
+            if not supply_box.is_collected:
+                supply_box.collect()
+                quest_manager.complete_quest("supply_box")
+                hint_label.text = "أوصلت المؤونة إلى العائلة. أحسنت!"
     if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -204,13 +213,26 @@ func _create_mission_marker() -> void:
     beam.material_override = glow
     mission_marker.add_child(beam)
 
+func _create_supply_box() -> void:
+    supply_box = Area3D.new()
+    supply_box.name = "FamilySupplyBox"
+    supply_box.position = Vector3(3.0, 0.0, -8.0)
+    supply_box.set_script(preload("res://scripts/supply_box.gd"))
+    add_child(supply_box)
+
+func _on_quest_updated(title: String, description: String, completed: bool) -> void:
+    if is_instance_valid(mission_label):
+        mission_label.text = "المهمة: " + title
+    if is_instance_valid(hint_label):
+        hint_label.text = description
+
 func _create_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
 
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 18)
-    panel.custom_minimum_size = Vector2(420, 112)
+    panel.custom_minimum_size = Vector2(520, 132)
     layer.add_child(panel)
 
     var box := VBoxContainer.new()
@@ -227,7 +249,7 @@ func _create_ui() -> void:
     box.add_child(mission_label)
 
     hint_label = Label.new()
-    hint_label.text = "WASD للحركة · Space للقفز · E للتلميح · Esc لتحرير المؤشر"
+    hint_label.text = "WASD للحركة · Shift للركض · Space للقفز · E للتفاعل · F5 حفظ · F9 تحميل"
     hint_label.add_theme_font_size_override("font_size", 13)
     box.add_child(hint_label)
 
@@ -255,8 +277,7 @@ func _save_progress() -> void:
         var completed: Array[String] = []
         if mission_done:
             completed.append("village_arrival")
-        if is_instance_valid(village_npc) and village_npc.dialogue_index > 0:
-            completed.append("meet_amina")
+        completed = quest_manager.get_completed_ids()
         var success: bool = save_manager.save_game(player.global_position, completed)
         hint_label.text = "تم حفظ التقدم" if success else "تعذر حفظ التقدم"
 
@@ -264,6 +285,12 @@ func _load_saved_position() -> void:
     if not is_instance_valid(save_manager) or not is_instance_valid(player):
         return
     var data: Dictionary = save_manager.load_game()
+    if data.is_empty():
+        return
+    quest_manager.restore_completed(data.get("completed_quests", []))
+    mission_done = quest_manager.is_quest_completed("village_arrival")
+    if mission_done and is_instance_valid(mission_marker):
+        mission_marker.queue_free()
     var coords: Variant = data.get("player_position", [])
     if coords is Array and coords.size() == 3:
         player.global_position = Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
