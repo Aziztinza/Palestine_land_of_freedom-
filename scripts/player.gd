@@ -43,7 +43,7 @@ func _build_character() -> void:
     head.mesh = head_mesh
     head.position = Vector3(0, 1.78, 0)
     head.material_override = skin
-    body_root.add_child(head)
+    visual_body.add_child(head)
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
     hair_mesh.radius = 0.225
@@ -51,7 +51,7 @@ func _build_character() -> void:
     hair.mesh = hair_mesh
     hair.position = Vector3(0, 1.91, 0.015)
     hair.material_override = trousers
-    body_root.add_child(hair)
+    visual_body.add_child(hair)
     for side in [-1.0, 1.0]:
         var arm := MeshInstance3D.new()
         var arm_mesh := CapsuleMesh.new()
@@ -61,7 +61,7 @@ func _build_character() -> void:
         arm.position = Vector3(side * 0.36, 1.13, 0)
         arm.rotation_degrees.z = side * -9.0
         arm.material_override = outfit
-        body_root.add_child(arm)
+        visual_body.add_child(arm)
         var leg := MeshInstance3D.new()
         var leg_mesh := CapsuleMesh.new()
         leg_mesh.radius = 0.13
@@ -69,7 +69,7 @@ func _build_character() -> void:
         leg.mesh = leg_mesh
         leg.position = Vector3(side * 0.16, 0.43, 0)
         leg.material_override = trousers
-        body_root.add_child(leg)
+        visual_body.add_child(leg)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
