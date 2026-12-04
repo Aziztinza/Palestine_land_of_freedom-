@@ -226,15 +226,66 @@ func _create_village() -> void:
     for tree_position in tree_positions:
         _create_olive_tree(tree_position, 0.9)
 
-    for i in range(7):
-        var hill := MeshInstance3D.new()
-        var hill_mesh := SphereMesh.new()
-        hill_mesh.radius = 9.0 + float(i % 3) * 2.0
-        hill_mesh.height = 8.0
-        hill.mesh = hill_mesh
-        hill.position = Vector3(-42 + i * 14, 2.0, -43)
-        hill.material_override = _mat(Color(0.39, 0.43, 0.29))
-        add_child(hill)
+    _create_rocky_horizon()
+    _create_dry_shrubs()
+
+func _create_rocky_horizon() -> void:
+    var rock_shades := [
+        _mat(Color(0.43, 0.39, 0.31), 1.0),
+        _mat(Color(0.49, 0.43, 0.34), 1.0),
+        _mat(Color(0.36, 0.37, 0.30), 1.0)
+    ]
+    for ridge_index in range(13):
+        var ridge := Node3D.new()
+        ridge.position = Vector3(-58.0 + float(ridge_index) * 9.5, -1.0, -47.0 - float(ridge_index % 3) * 5.0)
+        add_child(ridge)
+        for rock_index in range(5):
+            var rock := MeshInstance3D.new()
+            var rock_mesh := SphereMesh.new()
+            rock_mesh.radius = 1.0
+            rock_mesh.height = 1.35
+            rock.mesh = rock_mesh
+            rock.position = Vector3(float(rock_index) * 2.0 - 4.0, 1.5 + float((ridge_index + rock_index) % 3) * 0.8, float(rock_index % 2) * 1.8)
+            rock.scale = Vector3(3.0 + float((ridge_index + rock_index) % 3), 2.2 + float(rock_index % 2), 2.8)
+            rock.rotation_degrees = Vector3(float(rock_index * 7), float(ridge_index * 13), float(rock_index * 5 - 8))
+            rock.material_override = rock_shades[(ridge_index + rock_index) % rock_shades.size()]
+            ridge.add_child(rock)
+
+func _create_dry_shrubs() -> void:
+    var branch_material := _mat(Color(0.30, 0.25, 0.16), 1.0)
+    var leaf_materials := [
+        _mat(Color(0.34, 0.38, 0.22), 1.0),
+        _mat(Color(0.43, 0.40, 0.24), 1.0)
+    ]
+    for i in range(28):
+        var shrub := Node3D.new()
+        var x := sin(float(i) * 8.71) * 35.0
+        var z := cos(float(i) * 5.13) * 34.0
+        if absf(x) < 5.0 or (absf(x) < 15.0 and absf(z) < 15.0):
+            x += 19.0 if x >= 0.0 else -19.0
+        shrub.position = Vector3(x, 0.0, z)
+        add_child(shrub)
+        for branch_index in range(3):
+            var branch := MeshInstance3D.new()
+            var branch_mesh := CylinderMesh.new()
+            branch_mesh.top_radius = 0.018
+            branch_mesh.bottom_radius = 0.045
+            branch_mesh.height = 0.75
+            branch.mesh = branch_mesh
+            branch.position = Vector3(float(branch_index - 1) * 0.16, 0.27, 0)
+            branch.rotation_degrees.z = float(branch_index - 1) * 24.0
+            branch.material_override = branch_material
+            shrub.add_child(branch)
+        for leaf_index in range(4):
+            var leaf := MeshInstance3D.new()
+            var leaf_mesh := SphereMesh.new()
+            leaf_mesh.radius = 0.20
+            leaf_mesh.height = 0.28
+            leaf.mesh = leaf_mesh
+            leaf.position = Vector3(cos(float(leaf_index) * TAU / 4.0) * 0.24, 0.52 + float(leaf_index % 2) * 0.08, sin(float(leaf_index) * TAU / 4.0) * 0.2)
+            leaf.scale = Vector3(1.0, 0.55, 0.8)
+            leaf.material_override = leaf_materials[leaf_index % leaf_materials.size()]
+            shrub.add_child(leaf)
 
 func _create_player() -> void:
     player = CharacterBody3D.new()
