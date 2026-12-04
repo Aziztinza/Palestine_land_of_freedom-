@@ -150,22 +150,34 @@ func _create_environment() -> void:
     sky.sky_material = sky_material
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.8
-    env.ambient_light_color = Color(0.82, 0.86, 0.92)
+    env.ambient_light_energy = 0.72
+    env.ambient_light_color = Color(0.78, 0.81, 0.84)
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.08
+    env.tonemap_white = 5.0
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.69, 0.74, 0.73)
+    env.fog_sun_scatter = 0.18
+    env.fog_density = 0.0018
+    env.fog_aerial_perspective = 0.28
     world.environment = env
     add_child(world)
 
     var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -32, 0)
-    sun.light_energy = 1.25
+    sun.rotation_degrees = Vector3(-42, -28, 0)
+    sun.light_color = Color(1.0, 0.91, 0.77)
+    sun.light_energy = 1.35
     sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.directional_shadow_max_distance = 90.0
+    sun.shadow_bias = 0.035
+    sun.shadow_normal_bias = 1.2
     sun.set_script(DayNightScript)
     add_child(sun)
 
     var ground_material := _mat(Color(0.47, 0.43, 0.31), 1.0)
     _apply_surface_grain(ground_material, Vector3(8.0, 8.0, 8.0))
-    _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), ground_material)
+    _create_terrain(ground_material)
     var path_base_material := _mat(Color(0.38, 0.33, 0.26), 1.0)
     _apply_surface_grain(path_base_material, Vector3(4.0, 4.0, 4.0))
     _box(self, "VillagePathBase", Vector3(5.8, 0.08, 50.0), Vector3(0, -0.015, 0), path_base_material)
@@ -173,6 +185,55 @@ func _create_environment() -> void:
     _apply_surface_grain(path_material, Vector3(3.0, 3.0, 3.0))
     _box(self, "VillagePath", Vector3(4.7, 0.045, 48.0), Vector3(0, 0.035, 0), path_material)
     _scatter_path_stones()
+
+func _create_terrain(material: StandardMaterial3D) -> void:
+    # A gently undulating landscape with a mostly level playable village centre.
+    const cells := 72
+    const extent := 52.0
+    var noise := FastNoiseLite.new()
+    noise.seed = 18427
+    noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    noise.frequency = 0.028
+    noise.fractal_octaves = 4
+    noise.fractal_gain = 0.52
+    var vertices := PackedVector3Array()
+    var uvs := PackedVector2Array()
+    var indices := PackedInt32Array()
+    for z in range(cells + 1):
+        for x in range(cells + 1):
+            var px := -extent + float(x) * (extent * 2.0 / float(cells))
+            var pz := -extent + float(z) * (extent * 2.0 / float(cells))
+            var distance_from_village := Vector2(px, pz).length()
+            var blend := smoothstep(10.0, 31.0, distance_from_village)
+            var broad := noise.get_noise_2d(px, pz)
+            var detail := noise.get_noise_2d(px * 2.6 + 70.0, pz * 2.6 - 30.0)
+            var elevation := (broad * 3.4 + detail * 0.42) * blend
+            vertices.append(Vector3(px, elevation, pz))
+            uvs.append(Vector2(float(x) / float(cells) * 8.0, float(z) / float(cells) * 8.0))
+    for z in range(cells):
+        for x in range(cells):
+            var i := z * (cells + 1) + x
+            indices.append_array(PackedInt32Array([i, i + cells + 1, i + 1, i + 1, i + cells + 1, i + cells + 2]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_TEX_UV] = uvs
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var terrain_mesh := ArrayMesh.new()
+    terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+    terrain_mesh.surface_set_material(0, material)
+    var terrain_body := StaticBody3D.new()
+    terrain_body.name = "NaturalTerrain"
+    add_child(terrain_body)
+    var terrain_instance := MeshInstance3D.new()
+    terrain_instance.name = "RollingTerrainSurface"
+    terrain_instance.mesh = terrain_mesh
+    terrain_body.add_child(terrain_instance)
+    var collision := CollisionShape3D.new()
+    var collision_shape := ConcavePolygonShape3D.new()
+    collision_shape.set_faces(terrain_mesh.get_faces())
+    collision.shape = collision_shape
+    terrain_body.add_child(collision)
 
 func _create_house(pos: Vector3, width: float, depth: float, height: float, shade: Color) -> void:
     var root := StaticBody3D.new()
