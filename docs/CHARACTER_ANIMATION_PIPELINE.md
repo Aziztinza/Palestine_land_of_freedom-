@@ -14,32 +14,35 @@ The environment installer currently targets Poly Haven's `tree_small_02` and `bo
 
 ## Animation upgrade
 
-For a proper locomotion system, use a compatible humanoid animation set rather than relying on the prototype's four-bone procedural swing.
+The player controller now searches an imported character scene for an `AnimationPlayer` and detects clips by name. Recognized keyword groups are:
+
+| State | Recognized name fragments |
+|---|---|
+| Idle | idle, stand, breath |
+| Walk | walk, walking |
+| Run | run, jog, sprint |
+| Jump | jump, fall, air |
+| Interact (reserved) | talk, wave, gesture, interact |
+
+When a matching clip exists, the controller plays it with a short crossfade. If the imported model has no matching clip, the controller retains the procedural movement fallback. This makes the project compatible with animation-ready character scenes, but it does **not** create animation clips or retarget a separate animation pack automatically.
+
+### Recommended animation source
 
 - Quaternius Universal Animation Library: https://quaternius.com/
 - Godot Asset Library listing: https://store.godotengine.org/asset/quaternius/universal-animation-library/
 - The publisher describes 120+ retargetable humanoid animations and a CC0 license. Verify the license file included with the exact downloaded version before shipping.
 - The animation library is a separate download; it is **not installed** by `install_visual_assets.ps1`.
 
-### Required animation states
+### Integration still required for a full animation system
 
-| State | Required clip | Transition |
-|---|---|---|
-| Idle | Idle / standing | Default |
-| Walk | Walk cycle | Ground speed above 0.15 |
-| Run | Jog / sprint | Run input and ground speed |
-| Jump | Jump start / loop / land | Airborne |
-| Interact | Gesture / talk | Interaction event |
-
-### Godot integration requirements
-
-1. Import the character and animation glTF files in Godot.
-2. Confirm the skeleton hierarchy and humanoid bone mapping in the imported scenes.
-3. Retarget clips to the character skeleton; do not assume bone names match across packs.
-4. Create an `AnimationTree` with an `AnimationNodeStateMachine` for the states above.
-5. Blend locomotion using horizontal movement speed; keep jump transitions driven by floor state.
-6. Keep the existing `CharacterBody3D` collision capsule independent from the visual rig.
-7. Test idle, walk, run, jump, landing, and interaction in the actual project scene.
+1. Download the animation library and preserve its license.
+2. Import the animation scenes in Godot.
+3. Retarget the required clips to the exact player skeleton; do not assume bone names match across packs.
+4. Ensure the final character scene exposes the clips through an `AnimationPlayer`.
+5. Use names containing the recognized fragments above, or update the keyword map in `scripts/player.gd`.
+6. Add a proper `AnimationTree` state machine and blend spaces when the final clips are available.
+7. Connect an interaction animation to the dialogue/interact events.
+8. Test idle, walk, run, jump, landing, and interaction in the actual project scene.
 
 ## Character quality gate
 
@@ -63,4 +66,4 @@ Do not mark a character as final until all of these pass:
 
 ## Honest project status
 
-The repository contains an installer and runtime fallbacks. This document does not mean the external assets or animation library are already present in the repository. After downloading and importing them, update the asset register and run the Godot validation workflow. A visual playtest is still required; headless import tests cannot confirm visual quality.
+The repository contains an installer, runtime fallbacks, and animation-clip detection in the player controller. The character pack and separate animation library are external downloads; their presence in the repository has not been verified. Retargeting, an AnimationTree state machine, final character art, and visual playtesting remain outstanding. Headless import tests cannot confirm visual quality.
