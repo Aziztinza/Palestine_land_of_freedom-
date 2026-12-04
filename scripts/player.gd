@@ -14,6 +14,17 @@ var arm_parts: Array[MeshInstance3D] = []
 var leg_parts: Array[MeshInstance3D] = []
 var character_skeleton: Skeleton3D
 var animated_bones: Dictionary = {}
+var animation_player: AnimationPlayer
+var animation_clips: Dictionary = {}
+var current_animation_state := ""
+
+const ANIMATION_KEYWORDS := {
+    "idle": ["idle", "stand", "breath"],
+    "walk": ["walk", "walking"],
+    "run": ["run", "jog", "sprint"],
+    "jump": ["jump", "fall", "air"],
+    "interact": ["talk", "wave", "gesture", "interact"]
+}
 
 func _ready() -> void:
     _build_character()
@@ -31,8 +42,14 @@ func _build_character() -> void:
             imported_model.name = "RiggedPlayerModel"
             visual_body.add_child(imported_model)
             _cache_character_skeleton(imported_model)
+            _cache_character_animations(imported_model)
             _create_player_collision_and_camera()
             return
+
+    _build_procedural_character()
+    _create_player_collision_and_camera()
+
+func _build_procedural_character() -> void:
     var outfit := StandardMaterial3D.new()
     outfit.albedo_color = Color(0.16, 0.23, 0.30)
     outfit.roughness = 0.92
@@ -45,6 +62,7 @@ func _build_character() -> void:
     visual_body = Node3D.new()
     visual_body.name = "CharacterVisual"
     add_child(visual_body)
+
     var torso := MeshInstance3D.new()
     var torso_mesh := CapsuleMesh.new()
     torso_mesh.radius = 0.29
@@ -53,6 +71,7 @@ func _build_character() -> void:
     torso.position.y = 1.12
     torso.material_override = outfit
     visual_body.add_child(torso)
+
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
     head_mesh.radius = 0.22
@@ -61,6 +80,7 @@ func _build_character() -> void:
     head.position = Vector3(0, 1.78, 0)
     head.material_override = skin
     visual_body.add_child(head)
+
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
     hair_mesh.radius = 0.225
@@ -69,6 +89,7 @@ func _build_character() -> void:
     hair.position = Vector3(0, 1.91, 0.015)
     hair.material_override = trousers
     visual_body.add_child(hair)
+
     for side in [-1.0, 1.0]:
         var arm := MeshInstance3D.new()
         var arm_mesh := CapsuleMesh.new()
@@ -80,6 +101,7 @@ func _build_character() -> void:
         arm.material_override = outfit
         visual_body.add_child(arm)
         arm_parts.append(arm)
+
         var leg := MeshInstance3D.new()
         var leg_mesh := CapsuleMesh.new()
         leg_mesh.radius = 0.13
@@ -89,8 +111,6 @@ func _build_character() -> void:
         leg.material_override = trousers
         visual_body.add_child(leg)
         leg_parts.append(leg)
-
-    _create_player_collision_and_camera()
 
 func _create_player_collision_and_camera() -> void:
     var collision := CollisionShape3D.new()
@@ -127,6 +147,37 @@ func _cache_character_skeleton(root: Node) -> void:
         if bone_index >= 0:
             animated_bones[bone_name] = bone_index
 
+func _cache_character_animations(root: Node) -> void:
+    var players := root.find_children("*", "AnimationPlayer", true, false)
+    if players.is_empty():
+        return
+
+    animation_player = players[0] as AnimationPlayer
+    var available := animation_player.get_animation_list()
+    for state in ANIMATION_KEYWORDS:
+        var keywords: Array = ANIMATION_KEYWORDS[state]
+        for animation_name in available:
+            var normalized := String(animation_name).to_lower()
+            if normalized == "reset":
+                continue
+            for keyword in keywords:
+                if normalized.contains(keyword):
+                    animation_clips[state] = animation_name
+                    break
+            if animation_clips.has(state):
+                break
+
+func _play_character_animation(state: String) -> bool:
+    if animation_player == null or not animation_clips.has(state):
+        return false
+
+    var clip: StringName = animation_clips[state]
+    if current_animation_state != state or animation_player.current_animation != clip:
+        animation_player.play(clip, 0.18)
+        current_animation_state = state
+    animation_player.speed_scale = 1.15 if state == "run" else 1.0
+    return true
+
 func _animate_rigged_character() -> void:
     if character_skeleton == null:
         return
@@ -140,6 +191,21 @@ func _animate_rigged_character() -> void:
         if bone_name.begins_with("thigh"):
             angle = -swing * side * 1.15
         character_skeleton.set_bone_pose_rotation(bone_index, Quaternion(Vector3.RIGHT, angle))
+
+func _animate_procedural_character(delta: float, moving: bool, running: bool) -> void:
+    if moving:
+        walk_clock += delta * (12.0 if running else 8.0)
+        visual_body.position.y = absf(sin(walk_clock)) * (0.07 if running else 0.035)
+        for i in range(arm_parts.size()):
+            arm_parts[i].rotation.x = sin(walk_clock + PI if i == 0 else walk_clock) * 0.32
+        for i in range(leg_parts.size()):
+            leg_parts[i].rotation.x = sin(walk_clock if i == 0 else walk_clock + PI) * 0.38
+    else:
+        visual_body.position.y = move_toward(visual_body.position.y, 0.0, delta * 3.0)
+        for limb in arm_parts:
+            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
+        for limb in leg_parts:
+            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -169,17 +235,19 @@ func _physics_process(delta: float) -> void:
     if direction.length() > 0.01:
         velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
         velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
-        walk_clock += delta * (12.0 if running else 8.0)
-        visual_body.position.y = absf(sin(walk_clock)) * (0.07 if running else 0.035)
-        for i in range(arm_parts.size()):
-            arm_parts[i].rotation.x = sin(walk_clock + PI if i == 0 else walk_clock) * 0.32
-        for i in range(leg_parts.size()):
-            leg_parts[i].rotation.x = sin(walk_clock if i == 0 else walk_clock + PI) * 0.38
-    else:
-        visual_body.position.y = move_toward(visual_body.position.y, 0.0, delta * 3.0)
-        for limb in arm_parts:
-            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
-        for limb in leg_parts:
-            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
+
     move_and_slide()
-    _animate_rigged_character()
+
+    var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+    var moving := horizontal_speed > 0.15 and is_on_floor()
+    var desired_state := "idle"
+    if not is_on_floor():
+        desired_state = "jump"
+    elif moving:
+        desired_state = "run" if running else "walk"
+
+    var has_imported_clip := _play_character_animation(desired_state)
+    if not has_imported_clip:
+        _animate_procedural_character(delta, moving, running)
+        if character_skeleton != null:
+            _animate_rigged_character()
