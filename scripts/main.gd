@@ -99,7 +99,8 @@ func _create_environment() -> void:
     sky.sky_material = sky_material
     env.sky = sky
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-    env.ambient_light_energy = 0.65
+    env.ambient_light_energy = 0.8
+    env.ambient_light_color = Color(0.82, 0.86, 0.92)
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     world.environment = env
     add_child(world)
@@ -112,16 +113,44 @@ func _create_environment() -> void:
     add_child(sun)
 
     _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), _mat(Color(0.47, 0.43, 0.31)))
-    _box(self, "VillagePath", Vector3(5.0, 0.035, 48.0), Vector3(0, -0.02, 0), _mat(Color(0.62, 0.57, 0.46)))
+    _box(self, "VillagePathBase", Vector3(5.8, 0.08, 50.0), Vector3(0, -0.015, 0), _mat(Color(0.38, 0.33, 0.26)))
+    _box(self, "VillagePath", Vector3(4.7, 0.045, 48.0), Vector3(0, 0.035, 0), _mat(Color(0.58, 0.51, 0.40)))
+    _scatter_path_stones()
 
 func _create_house(pos: Vector3, width: float, depth: float, height: float, shade: Color) -> void:
     var root := StaticBody3D.new()
     root.name = "PalestinianStoneHouse"
     root.position = pos
     add_child(root)
-    _box(root, "StoneWalls", Vector3(width, height, depth), Vector3(0, height / 2.0, 0), _mat(shade))
-    _box(root, "FlatRoof", Vector3(width + 0.25, 0.22, depth + 0.25), Vector3(0, height + 0.11, 0), _mat(Color(0.43, 0.36, 0.29)))
-    _box(root, "WoodenDoor", Vector3(1.05, 1.9, 0.12), Vector3(0, 0.95, -depth / 2.0 - 0.07), _mat(Color(0.24, 0.13, 0.07)))
+    var stone := _mat(shade, 1.0)
+    var trim := _mat(shade.darkened(0.16), 1.0)
+    var wood := _mat(Color(0.19, 0.105, 0.055), 0.92)
+    var recess := _mat(Color(0.075, 0.065, 0.052), 1.0)
+    _box(root, "RoughLimestoneWalls", Vector3(width, height, depth), Vector3(0, height / 2.0, 0), stone)
+    _box(root, "RoofSlab", Vector3(width + 0.38, 0.24, depth + 0.38), Vector3(0, height + 0.12, 0), trim)
+    _box(root, "DoorRecess", Vector3(1.34, 2.08, 0.10), Vector3(0, 1.04, -depth / 2.0 - 0.065), recess)
+    _box(root, "WoodenDoor", Vector3(1.02, 1.88, 0.10), Vector3(0, 0.94, -depth / 2.0 - 0.13), wood)
+    _box(root, "DoorLintel", Vector3(1.48, 0.16, 0.20), Vector3(0, 2.08, -depth / 2.0 - 0.09), trim)
+    _box(root, "DoorLeftJamb", Vector3(0.16, 2.12, 0.20), Vector3(-0.66, 1.06, -depth / 2.0 - 0.09), trim)
+    _box(root, "DoorRightJamb", Vector3(0.16, 2.12, 0.20), Vector3(0.66, 1.06, -depth / 2.0 - 0.09), trim)
+    for side in [-1.0, 1.0]:
+        var wx := side * width * 0.29
+        _box(root, "WindowRecess", Vector3(1.12, 1.05, 0.10), Vector3(wx, height * 0.62, -depth / 2.0 - 0.07), recess)
+        _box(root, "WindowShadow", Vector3(0.84, 0.78, 0.06), Vector3(wx, height * 0.62, -depth / 2.0 - 0.13), _mat(Color(0.12, 0.19, 0.20), 0.35))
+        _box(root, "WindowSill", Vector3(1.32, 0.13, 0.30), Vector3(wx, height * 0.62 - 0.56, -depth / 2.0 - 0.12), trim)
+        _box(root, "WindowLintel", Vector3(1.28, 0.13, 0.22), Vector3(wx, height * 0.62 + 0.55, -depth / 2.0 - 0.10), trim)
+        _box(root, "WindowMullion", Vector3(0.07, 0.82, 0.08), Vector3(wx, height * 0.62, -depth / 2.0 - 0.18), wood)
+    for row in range(5):
+        var y := 0.38 + float(row) * 0.62
+        var x := -width * 0.46
+        var block_index := 0
+        while x < width * 0.46:
+            var bw := minf(0.72 + float((row + block_index) % 3) * 0.18, width * 0.46 - x)
+            _box(root, "LimestoneBlock", Vector3(bw - 0.035, 0.48, 0.045), Vector3(x + bw * 0.5, y, -depth / 2.0 - 0.035), trim if (row + block_index) % 4 == 0 else stone)
+            x += bw
+            block_index += 1
+    _box(root, "RoofFrontParapet", Vector3(width + 0.4, 0.42, 0.20), Vector3(0, height + 0.43, -depth / 2.0), trim)
+    _box(root, "RoofBackParapet", Vector3(width + 0.4, 0.42, 0.20), Vector3(0, height + 0.43, depth / 2.0), trim)
     var collision := CollisionShape3D.new()
     var shape := BoxShape3D.new()
     shape.size = Vector3(width, height + 0.2, depth)
@@ -130,24 +159,56 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     root.add_child(collision)
 
 func _create_olive_tree(pos: Vector3, scale_factor: float = 1.0) -> void:
+    var root := Node3D.new()
+    root.position = pos
+    add_child(root)
+    var bark := _mat(Color(0.28, 0.20, 0.13), 1.0)
+    var leaves := _mat(Color(0.20, 0.29, 0.15), 0.96)
     var trunk := MeshInstance3D.new()
     var trunk_mesh := CylinderMesh.new()
-    trunk_mesh.top_radius = 0.16 * scale_factor
-    trunk_mesh.bottom_radius = 0.24 * scale_factor
-    trunk_mesh.height = 2.0 * scale_factor
+    trunk_mesh.top_radius = 0.12 * scale_factor
+    trunk_mesh.bottom_radius = 0.29 * scale_factor
+    trunk_mesh.height = 2.15 * scale_factor
     trunk.mesh = trunk_mesh
-    trunk.position = pos + Vector3(0, scale_factor, 0)
-    trunk.material_override = _mat(Color(0.34, 0.25, 0.15))
-    add_child(trunk)
+    trunk.position.y = 1.05 * scale_factor
+    trunk.rotation_degrees.z = -7.0
+    trunk.material_override = bark
+    root.add_child(trunk)
+    for i in range(4):
+        var branch := MeshInstance3D.new()
+        var branch_mesh := CylinderMesh.new()
+        branch_mesh.top_radius = 0.045 * scale_factor
+        branch_mesh.bottom_radius = 0.11 * scale_factor
+        branch_mesh.height = 1.15 * scale_factor
+        branch.mesh = branch_mesh
+        branch.position = Vector3(cos(float(i) * TAU / 4.0) * 0.48, 1.65, sin(float(i) * TAU / 4.0) * 0.42) * scale_factor
+        branch.rotation_degrees = Vector3(0, float(i) * 90.0, -38.0)
+        branch.material_override = bark
+        root.add_child(branch)
+    var crowns := [Vector3(0, 2.55, 0), Vector3(-0.72, 2.35, 0.12), Vector3(0.72, 2.42, -0.08), Vector3(0.12, 2.78, 0.62), Vector3(-0.18, 2.25, -0.62), Vector3(0.45, 2.12, 0.52)]
+    for offset in crowns:
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 0.78 * scale_factor
+        crown_mesh.height = 1.08 * scale_factor
+        crown.mesh = crown_mesh
+        crown.position = offset * scale_factor
+        crown.scale = Vector3(1.0, 0.72, 0.92)
+        crown.material_override = leaves
+        root.add_child(crown)
 
-    var foliage := MeshInstance3D.new()
-    var foliage_mesh := SphereMesh.new()
-    foliage_mesh.radius = 1.15 * scale_factor
-    foliage_mesh.height = 1.7 * scale_factor
-    foliage.mesh = foliage_mesh
-    foliage.position = pos + Vector3(0, 2.1 * scale_factor, 0)
-    foliage.material_override = _mat(Color(0.24, 0.34, 0.19))
-    add_child(foliage)
+func _scatter_path_stones() -> void:
+    var material := _mat(Color(0.43, 0.39, 0.32), 1.0)
+    for i in range(42):
+        var stone := MeshInstance3D.new()
+        var mesh := SphereMesh.new()
+        mesh.radius = 0.12 + float(i % 4) * 0.035
+        mesh.height = 0.09 + float(i % 3) * 0.025
+        stone.mesh = mesh
+        stone.position = Vector3(sin(float(i) * 12.37) * 3.1, 0.06, -23.0 + float(i) * 1.12)
+        stone.rotation_degrees.y = float(i * 37)
+        stone.material_override = material
+        add_child(stone)
 
 func _create_village() -> void:
     _create_house(Vector3(-9, 0, -9), 7, 6, 3.5, Color(0.68, 0.61, 0.49))
