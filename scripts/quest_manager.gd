@@ -26,6 +26,27 @@ func complete_quest(quest_id: String) -> void:
             _emit_current()
             return
 
+func get_completed_ids() -> Array[String]:
+    var ids: Array[String] = []
+    for quest in quests:
+        if bool(quest.completed):
+            ids.append(str(quest.id))
+    return ids
+
+func is_quest_completed(quest_id: String) -> bool:
+    for quest in quests:
+        if str(quest.id) == quest_id:
+            return bool(quest.completed)
+    return false
+
+func restore_completed(ids: Array) -> void:
+    for quest in quests:
+        quest.completed = ids.has(str(quest.id))
+    active_index = 0
+    while active_index < quests.size() and bool(quests[active_index].completed):
+        active_index += 1
+    _emit_current()
+
 func _emit_current() -> void:
     var quest := get_current_quest()
     quest_updated.emit(str(quest.title), str(quest.description), bool(quest.completed))
