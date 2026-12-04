@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const ModestClothing := preload("res://scripts/modest_clothing.gd")
 
 @export var move_speed: float = 5.2
 @export var acceleration: float = 18.0
@@ -43,6 +44,7 @@ func _build_character() -> void:
             var imported_model := imported_character.instantiate()
             imported_model.name = "RiggedPlayerModel"
             visual_body.add_child(imported_model)
+            ModestClothing.dress(imported_model, Color(0.20, 0.30, 0.24), Color(0.17, 0.17, 0.19), Color(0.10, 0.07, 0.05), 0.02)
             _cache_character_skeleton(imported_model)
             _cache_character_animations(imported_model)
             _create_player_collision_and_camera()

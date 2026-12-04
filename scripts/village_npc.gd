@@ -1,5 +1,6 @@
 extends CharacterBody3D
 class_name VillageNPC
+const ModestClothing := preload("res://scripts/modest_clothing.gd")
 
 @export var character_name: String = "أمينة"
 @export_multiline var dialogue_lines: PackedStringArray = PackedStringArray([
@@ -44,6 +45,7 @@ func _build_visual() -> void:
             imported_model.name = "RiggedAminaBase"
             imported_model.position.y = 0.0
             add_child(imported_model)
+            ModestClothing.dress(imported_model, Color(0.42, 0.14, 0.18), Color(0.42, 0.14, 0.18), Color(0.10, 0.07, 0.05), 0.07)
             _add_traditional_head_cover()
             return
 
