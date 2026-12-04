@@ -18,13 +18,18 @@ func get_current_quest() -> Dictionary:
         return {"title":"اكتملت مهام النموذج","description":"يمكنك مواصلة الاستكشاف.","completed":true}
     return quests[active_index]
 
-func complete_quest(quest_id: String) -> void:
-    for i in range(quests.size()):
-        if quests[i].id == quest_id and not quests[i].completed:
-            quests[i].completed = true
-            active_index = mini(i + 1, quests.size())
-            _emit_current()
-            return
+func complete_quest(quest_id: String) -> bool:
+    if active_index >= quests.size() or str(quests[active_index].id) != quest_id:
+        return false
+    quests[active_index].completed = true
+    active_index = mini(active_index + 1, quests.size())
+    _emit_current()
+    return true
+
+func get_active_id() -> String:
+    if active_index >= quests.size():
+        return ""
+    return str(quests[active_index].id)
 
 func get_completed_ids() -> Array[String]:
     var ids: Array[String] = []
