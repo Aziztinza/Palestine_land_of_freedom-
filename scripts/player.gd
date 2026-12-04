@@ -10,6 +10,8 @@ var camera_pivot: Node3D
 var pitch: float = -0.18
 var visual_body: Node3D
 var walk_clock := 0.0
+var arm_parts: Array[MeshInstance3D] = []
+var leg_parts: Array[MeshInstance3D] = []
 
 func _ready() -> void:
     _build_character()
@@ -62,6 +64,7 @@ func _build_character() -> void:
         arm.rotation_degrees.z = side * -9.0
         arm.material_override = outfit
         visual_body.add_child(arm)
+        arm_parts.append(arm)
         var leg := MeshInstance3D.new()
         var leg_mesh := CapsuleMesh.new()
         leg_mesh.radius = 0.13
@@ -70,6 +73,7 @@ func _build_character() -> void:
         leg.position = Vector3(side * 0.16, 0.43, 0)
         leg.material_override = trousers
         visual_body.add_child(leg)
+        leg_parts.append(leg)
 
     var collision := CollisionShape3D.new()
     var shape := CapsuleShape3D.new()
@@ -128,6 +132,14 @@ func _physics_process(delta: float) -> void:
         velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
         walk_clock += delta * (12.0 if running else 8.0)
         visual_body.position.y = absf(sin(walk_clock)) * (0.07 if running else 0.035)
+        for i in range(arm_parts.size()):
+            arm_parts[i].rotation.x = sin(walk_clock + PI if i == 0 else walk_clock) * 0.32
+        for i in range(leg_parts.size()):
+            leg_parts[i].rotation.x = sin(walk_clock if i == 0 else walk_clock + PI) * 0.38
     else:
         visual_body.position.y = move_toward(visual_body.position.y, 0.0, delta * 3.0)
+        for limb in arm_parts:
+            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
+        for limb in leg_parts:
+            limb.rotation.x = move_toward(limb.rotation.x, 0.0, delta * 4.0)
     move_and_slide()
