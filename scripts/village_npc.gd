@@ -12,7 +12,41 @@ class_name VillageNPC
 func _ready() -> void:
     _build_visual()
 
+func _add_traditional_head_cover() -> void:
+    var cover_material := StandardMaterial3D.new()
+    cover_material.albedo_color = Color(0.16, 0.20, 0.16)
+    cover_material.roughness = 0.96
+    var scarf := MeshInstance3D.new()
+    var scarf_mesh := SphereMesh.new()
+    scarf_mesh.radius = 0.24
+    scarf_mesh.height = 0.20
+    scarf.mesh = scarf_mesh
+    scarf.position = Vector3(0, 1.73, 0.02)
+    scarf.scale = Vector3(1.25, 0.62, 1.18)
+    scarf.material_override = cover_material
+    add_child(scarf)
+    var veil_back := MeshInstance3D.new()
+    var veil_mesh := SphereMesh.new()
+    veil_mesh.radius = 0.25
+    veil_mesh.height = 0.56
+    veil_back.mesh = veil_mesh
+    veil_back.position = Vector3(0, 1.47, 0.12)
+    veil_back.scale = Vector3(1.0, 1.15, 0.55)
+    veil_back.material_override = cover_material
+    add_child(veil_back)
+
 func _build_visual() -> void:
+    var imported_path := "res://assets/characters/amina/Superhero_Female_FullBody.gltf"
+    if ResourceLoader.exists(imported_path):
+        var imported_scene := load(imported_path) as PackedScene
+        if imported_scene != null:
+            var imported_model := imported_scene.instantiate()
+            imported_model.name = "RiggedAminaBase"
+            imported_model.position.y = 0.0
+            add_child(imported_model)
+            _add_traditional_head_cover()
+            return
+
     var outfit := StandardMaterial3D.new()
     outfit.albedo_color = Color(0.42, 0.30, 0.20)
     outfit.roughness = 0.95
