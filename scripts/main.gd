@@ -712,7 +712,9 @@ func _load_saved_position() -> void:
     var data: Dictionary = save_manager.load_game()
     if data.is_empty():
         return
-    selected_story_path = str(data.get("story_path", selected_story_path))
+    var saved_story_path := str(data.get("story_path", ""))
+    if saved_story_path in ["community", "counterpart"]:
+        selected_story_path = saved_story_path
     _apply_story_path()
     quest_manager.restore_completed(data.get("completed_quests", []))
     mission_done = quest_manager.is_quest_completed("village_arrival")
