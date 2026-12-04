@@ -8,6 +8,8 @@ extends CharacterBody3D
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var camera_pivot: Node3D
 var pitch: float = -0.18
+var visual_body: MeshInstance3D
+var walk_clock := 0.0
 
 func _ready() -> void:
     _build_character()
@@ -19,6 +21,7 @@ func _build_character() -> void:
     capsule.height = 1.65
     var body_mesh := MeshInstance3D.new()
     body_mesh.name = "CharacterVisual"
+    visual_body = body_mesh
     body_mesh.mesh = capsule
     body_mesh.position.y = 0.92
     var material := StandardMaterial3D.new()
@@ -77,4 +80,13 @@ func _physics_process(delta: float) -> void:
         velocity.x = move_toward(velocity.x, 0.0, acceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, acceleration * delta)
 
+    var running := Input.is_key_pressed(KEY_SHIFT)
+    var target_speed := move_speed * (1.55 if running else 1.0)
+    if direction.length() > 0.01:
+        velocity.x = move_toward(velocity.x, direction.x * target_speed, acceleration * delta)
+        velocity.z = move_toward(velocity.z, direction.z * target_speed, acceleration * delta)
+        walk_clock += delta * (12.0 if running else 8.0)
+        visual_body.position.y = 0.92 + absf(sin(walk_clock)) * (0.09 if running else 0.045)
+    else:
+        visual_body.position.y = move_toward(visual_body.position.y, 0.92, delta * 3.0)
     move_and_slide()
