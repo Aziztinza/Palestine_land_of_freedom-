@@ -2,6 +2,7 @@ extends CanvasLayer
 
 signal start_requested
 
+var menu_root: Control
 var title_label: Label
 var subtitle_label: Label
 var start_button: Button
@@ -48,16 +49,16 @@ func _style_button(button: Button, highlighted: bool = false) -> void:
     button.custom_minimum_size = Vector2(0, 62)
 
 func _build_menu() -> void:
-    var root := Control.new()
-    root.name = "MenuRoot"
-    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(root)
+    menu_root = Control.new()
+    menu_root.name = "MenuRoot"
+    menu_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    add_child(menu_root)
 
     var shade := ColorRect.new()
     shade.color = Color(0.025, 0.025, 0.035, 0.43)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.mouse_filter = Control.MOUSE_FILTER_STOP
-    root.add_child(shade)
+    menu_root.add_child(shade)
 
     var panel := PanelContainer.new()
     panel.name = "MainMenuPanel"
@@ -66,7 +67,7 @@ func _build_menu() -> void:
     panel.anchor_right = 0.95
     panel.anchor_bottom = 0.88
     _style_panel(panel, Color(0.055, 0.045, 0.038, 0.78), Color(0.68, 0.49, 0.22))
-    root.add_child(panel)
+    menu_root.add_child(panel)
 
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 14)
@@ -156,8 +157,8 @@ func _toggle_settings() -> void:
     settings_panel.visible = not settings_panel.visible
 
 func show_menu() -> void:
-    visible = true
+    menu_root.visible = true
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func hide_menu() -> void:
-    visible = false
+    menu_root.visible = false
