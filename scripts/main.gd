@@ -5,6 +5,7 @@ const NPCScript = preload("res://scripts/village_npc.gd")
 const QuestManagerScript = preload("res://scripts/quest_manager.gd")
 const DayNightScript = preload("res://scripts/day_night_cycle.gd")
 const SaveManagerScript = preload("res://scripts/save_manager.gd")
+const DialogueControllerScript = preload("res://scripts/dialogue_controller.gd")
 
 var player: CharacterBody3D
 var mission_marker: Node3D
@@ -15,6 +16,7 @@ var quest_manager: Node
 var village_npc: CharacterBody3D
 var save_manager: Node
 var supply_box: Area3D
+var dialogue_controller: Node
 
 func _ready() -> void:
     _create_environment()
@@ -23,6 +25,7 @@ func _ready() -> void:
     _create_npc()
     _create_quest_manager()
     _create_save_manager()
+    _create_dialogue_controller()
     _create_ui()
     _create_mission_marker()
     _create_supply_box()
@@ -43,10 +46,10 @@ func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and event.keycode == KEY_F9:
         _load_saved_position()
     if event.is_action_pressed("interact") and is_instance_valid(player):
-        if is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < 3.0:
-            village_npc.interact()
-            if quest_manager.complete_quest("meet_amina"):
-                hint_label.text = "تحدثت مع أمينة"
+        if dialogue_controller.is_dialogue_active():
+            dialogue_controller.advance_dialogue()
+        elif is_instance_valid(village_npc) and player.global_position.distance_to(village_npc.global_position) < village_npc.interaction_distance:
+            dialogue_controller.start_dialogue(village_npc.character_name, village_npc.dialogue_lines)
         elif is_instance_valid(supply_box) and player.global_position.distance_to(supply_box.global_position) < 2.8:
             if not supply_box.is_collected and quest_manager.complete_quest("supply_box"):
                 supply_box.collect()
@@ -249,6 +252,18 @@ func _create_ui() -> void:
     hint_label.text = "WASD للحركة · Shift للركض · Space للقفز · E للتفاعل · F5 حفظ · F9 تحميل"
     hint_label.add_theme_font_size_override("font_size", 13)
     box.add_child(hint_label)
+
+func _create_dialogue_controller() -> void:
+    dialogue_controller = Node.new()
+    dialogue_controller.name = "DialogueController"
+    dialogue_controller.set_script(DialogueControllerScript)
+    dialogue_controller.dialogue_finished.connect(_on_dialogue_finished)
+    add_child(dialogue_controller)
+
+func _on_dialogue_finished(speaker_name: String) -> void:
+    if speaker_name == "أمينة" and quest_manager.get_active_id() == "meet_amina":
+        if quest_manager.complete_quest("meet_amina"):
+            hint_label.text = "اكتمل اللقاء مع أمينة. ابحث عن صندوق المؤونة."
 
 func _create_npc() -> void:
     village_npc = CharacterBody3D.new()
