@@ -279,7 +279,7 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     root.add_child(collision)
 
 func _create_olive_tree(pos: Vector3, scale_factor: float = 1.0) -> void:
-    var imported_tree_path := "res://assets/environment/tree_small_02.gltf"
+    var imported_tree_path := "res://assets/environment/tree_small_02/tree_small_02.gltf"
     if ResourceLoader.exists(imported_tree_path):
         var imported_tree_scene := load(imported_tree_path) as PackedScene
         if imported_tree_scene != null:
@@ -360,7 +360,7 @@ func _create_village() -> void:
     _create_dry_shrubs()
 
 func _create_rocky_horizon() -> void:
-    var imported_rock_path := "res://assets/environment/boulder_01.gltf"
+    var imported_rock_path := "res://assets/environment/boulder_01/boulder_01.gltf"
     if ResourceLoader.exists(imported_rock_path):
         var imported_rock_scene := load(imported_rock_path) as PackedScene
         if imported_rock_scene != null:
