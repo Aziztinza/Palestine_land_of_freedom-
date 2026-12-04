@@ -24,6 +24,20 @@ func _run_tests() -> void:
     assert(is_equal_approx(float(coords[0]), expected_position.x), "Player X should persist")
     assert(is_equal_approx(float(coords[2]), expected_position.z), "Player Z should persist")
 
+    var legacy_file := FileAccess.open("user://palestine_save.json", FileAccess.WRITE)
+    assert(legacy_file != null, "Legacy save fixture should open")
+    legacy_file.store_string(JSON.stringify({
+        "version": 1,
+        "player_position": [1.0, 2.0, 3.0],
+        "completed_quests": ["village_arrival"]
+    }))
+    legacy_file.close()
+    var migrated: Dictionary = manager.load_game()
+    assert(int(migrated.get("version", 0)) == 2, "Version 1 saves should migrate")
+    assert(str(migrated.get("story_path", "")) == "", "Legacy saves should have an empty story path")
+    assert(migrated.get("completed_quests", []).size() == 1, "Legacy quest progress should be preserved")
+
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://palestine_save.json"))
     print("Save manager tests: PASS")
     manager.queue_free()
     quit(0)
