@@ -26,6 +26,17 @@ func complete_quest(quest_id: String) -> bool:
     _emit_current()
     return true
 
+func get_progress() -> Dictionary:
+    var completed_count := 0
+    for quest in quests:
+        if bool(quest.completed):
+            completed_count += 1
+    return {
+        "completed": completed_count,
+        "total": quests.size(),
+        "ratio": float(completed_count) / float(maxi(quests.size(), 1))
+    }
+
 func get_active_id() -> String:
     if active_index >= quests.size():
         return ""
