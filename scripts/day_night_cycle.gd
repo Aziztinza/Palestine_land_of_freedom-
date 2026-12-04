@@ -8,7 +8,7 @@ var elapsed := 0.0
 func _process(delta: float) -> void:
     elapsed = fposmod(elapsed + delta / full_day_seconds, 1.0)
     var phase := fposmod(starting_time + elapsed, 1.0)
-    rotation_degrees.x = lerpf(-10.0, 350.0, phase)
+    rotation_degrees.x = -phase * 360.0
     var daylight := clampf(sin(phase * TAU) * 1.25, 0.08, 1.0)
     light_energy = daylight
     var warmth := 1.0 - absf(phase - 0.5) * 1.6
