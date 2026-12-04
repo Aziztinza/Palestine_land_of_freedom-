@@ -1,0 +1,212 @@
+extends Node3D
+
+const PlayerScript = preload("res://scripts/player.gd")
+
+var player: CharacterBody3D
+var mission_marker: Node3D
+var mission_done := false
+var mission_label: Label
+var hint_label: Label
+
+func _ready() -> void:
+    _create_environment()
+    _create_village()
+    _create_player()
+    _create_ui()
+    _create_mission_marker()
+
+func _process(_delta: float) -> void:
+    if not is_instance_valid(player) or not is_instance_valid(mission_marker):
+        return
+    if not mission_done and player.global_position.distance_to(mission_marker.global_position) < 2.4:
+        mission_label.text = "المهمة مكتملة: وصلت إلى ساحة القرية"
+        hint_label.text = "استكشف القرية بحرية"
+        mission_done = true
+        mission_marker.queue_free()
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event.is_action_pressed("interact") and not mission_done:
+        hint_label.text = "اتبع العلامة الذهبية إلى ساحة القرية"
+    if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = roughness
+    return material
+
+func _box(parent: Node3D, node_name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var instance := MeshInstance3D.new()
+    instance.name = node_name
+    instance.mesh = mesh
+    instance.position = pos
+    instance.material_override = material
+    parent.add_child(instance)
+    return instance
+
+func _static_box(node_name: String, size: Vector3, pos: Vector3, material: Material) -> void:
+    var body := StaticBody3D.new()
+    body.name = node_name
+    body.position = pos
+    add_child(body)
+    _box(body, node_name + "Visual", size, Vector3.ZERO, material)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    collision.shape = shape
+    body.add_child(collision)
+
+func _create_environment() -> void:
+    var world := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.32, 0.55)
+    sky_material.sky_horizon_color = Color(0.68, 0.79, 0.86)
+    sky_material.ground_bottom_color = Color(0.18, 0.20, 0.16)
+    sky_material.ground_horizon_color = Color(0.68, 0.72, 0.65)
+    sky.sky_material = sky_material
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+    env.ambient_light_energy = 0.65
+    env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    world.environment = env
+    add_child(world)
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -32, 0)
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
+    add_child(sun)
+
+    _static_box("VillageGround", Vector3(100, 1, 100), Vector3(0, -0.55, 0), _mat(Color(0.47, 0.43, 0.31)))
+    _box(self, "VillagePath", Vector3(5.0, 0.035, 48.0), Vector3(0, -0.02, 0), _mat(Color(0.62, 0.57, 0.46)))
+
+func _create_house(pos: Vector3, width: float, depth: float, height: float, shade: Color) -> void:
+    var root := StaticBody3D.new()
+    root.name = "PalestinianStoneHouse"
+    root.position = pos
+    add_child(root)
+    _box(root, "StoneWalls", Vector3(width, height, depth), Vector3(0, height / 2.0, 0), _mat(shade))
+    _box(root, "FlatRoof", Vector3(width + 0.25, 0.22, depth + 0.25), Vector3(0, height + 0.11, 0), _mat(Color(0.43, 0.36, 0.29)))
+    _box(root, "WoodenDoor", Vector3(1.05, 1.9, 0.12), Vector3(0, 0.95, -depth / 2.0 - 0.07), _mat(Color(0.24, 0.13, 0.07)))
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = Vector3(width, height + 0.2, depth)
+    collision.shape = shape
+    collision.position.y = (height + 0.2) / 2.0
+    root.add_child(collision)
+
+func _create_olive_tree(pos: Vector3, scale_factor: float = 1.0) -> void:
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.16 * scale_factor
+    trunk_mesh.bottom_radius = 0.24 * scale_factor
+    trunk_mesh.height = 2.0 * scale_factor
+    trunk.mesh = trunk_mesh
+    trunk.position = pos + Vector3(0, scale_factor, 0)
+    trunk.material_override = _mat(Color(0.34, 0.25, 0.15))
+    add_child(trunk)
+
+    var foliage := MeshInstance3D.new()
+    var foliage_mesh := SphereMesh.new()
+    foliage_mesh.radius = 1.15 * scale_factor
+    foliage_mesh.height = 1.7 * scale_factor
+    foliage.mesh = foliage_mesh
+    foliage.position = pos + Vector3(0, 2.1 * scale_factor, 0)
+    foliage.material_override = _mat(Color(0.24, 0.34, 0.19))
+    add_child(foliage)
+
+func _create_village() -> void:
+    _create_house(Vector3(-9, 0, -9), 7, 6, 3.5, Color(0.68, 0.61, 0.49))
+    _create_house(Vector3(10, 0, -12), 8, 6, 3.8, Color(0.72, 0.65, 0.53))
+    _create_house(Vector3(-11, 0, 10), 6, 7, 3.2, Color(0.61, 0.55, 0.45))
+    _create_house(Vector3(12, 0, 11), 7, 6, 3.6, Color(0.69, 0.62, 0.51))
+    _create_house(Vector3(-21, 0, -2), 6, 6, 3.3, Color(0.65, 0.58, 0.47))
+    _create_house(Vector3(22, 0, 1), 7, 6, 3.5, Color(0.72, 0.64, 0.52))
+
+    var tree_positions: Array[Vector3] = [
+        Vector3(-18, 0, -18), Vector3(18, 0, -20), Vector3(-22, 0, 17),
+        Vector3(22, 0, 20), Vector3(-5, 0, 23), Vector3(7, 0, -25),
+        Vector3(-28, 0, 7), Vector3(29, 0, -9), Vector3(0, 0, 30)
+    ]
+    for tree_position in tree_positions:
+        _create_olive_tree(tree_position, 0.9)
+
+    for i in range(7):
+        var hill := MeshInstance3D.new()
+        var hill_mesh := SphereMesh.new()
+        hill_mesh.radius = 9.0 + float(i % 3) * 2.0
+        hill_mesh.height = 8.0
+        hill.mesh = hill_mesh
+        hill.position = Vector3(-42 + i * 14, 2.0, -43)
+        hill.material_override = _mat(Color(0.39, 0.43, 0.29))
+        add_child(hill)
+
+func _create_player() -> void:
+    player = CharacterBody3D.new()
+    player.name = "Player"
+    player.set_script(PlayerScript)
+    player.position = Vector3(0, 0.3, 17)
+    add_child(player)
+
+func _create_mission_marker() -> void:
+    mission_marker = Node3D.new()
+    mission_marker.name = "VillageSquareMissionMarker"
+    mission_marker.position = Vector3(0, 0.2, -8)
+    add_child(mission_marker)
+
+    var ring := MeshInstance3D.new()
+    var torus := TorusMesh.new()
+    torus.inner_radius = 0.48
+    torus.outer_radius = 0.62
+    ring.mesh = torus
+    ring.rotation_degrees.x = 90
+    ring.position.y = 0.08
+    ring.material_override = _mat(Color(1.0, 0.72, 0.18), 0.35)
+    mission_marker.add_child(ring)
+
+    var beam := MeshInstance3D.new()
+    var cylinder := CylinderMesh.new()
+    cylinder.top_radius = 0.035
+    cylinder.bottom_radius = 0.035
+    cylinder.height = 2.2
+    beam.mesh = cylinder
+    beam.position.y = 1.2
+    var glow := _mat(Color(1.0, 0.72, 0.18), 0.3)
+    glow.emission_enabled = true
+    glow.emission = Color(1.0, 0.55, 0.08)
+    glow.emission_energy_multiplier = 1.5
+    beam.material_override = glow
+    mission_marker.add_child(beam)
+
+func _create_ui() -> void:
+    var layer := CanvasLayer.new()
+    add_child(layer)
+
+    var panel := PanelContainer.new()
+    panel.position = Vector2(18, 18)
+    panel.custom_minimum_size = Vector2(420, 112)
+    layer.add_child(panel)
+
+    var box := VBoxContainer.new()
+    panel.add_child(box)
+
+    var title := Label.new()
+    title.text = "فلسطين: أرض الحرية"
+    title.add_theme_font_size_override("font_size", 24)
+    box.add_child(title)
+
+    mission_label = Label.new()
+    mission_label.text = "المهمة الأولى: توجّه إلى ساحة القرية"
+    mission_label.add_theme_font_size_override("font_size", 16)
+    box.add_child(mission_label)
+
+    hint_label = Label.new()
+    hint_label.text = "WASD للحركة · Space للقفز · E للتلميح · Esc لتحرير المؤشر"
+    hint_label.add_theme_font_size_override("font_size", 13)
+    box.add_child(hint_label)
