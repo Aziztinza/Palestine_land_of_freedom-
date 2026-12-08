@@ -271,7 +271,7 @@ func _create_house(pos: Vector3, width: float, depth: float, height: float, shad
     _box(root, "DoorLeftJamb", Vector3(0.16, 2.12, 0.20), Vector3(-0.66, 1.06, -depth / 2.0 - 0.09), trim)
     _box(root, "DoorRightJamb", Vector3(0.16, 2.12, 0.20), Vector3(0.66, 1.06, -depth / 2.0 - 0.09), trim)
     for side in [-1.0, 1.0]:
-        var wx := side * width * 0.29
+        var wx: float = side * width * 0.29
         _box(root, "WindowRecess", Vector3(1.12, 1.05, 0.10), Vector3(wx, height * 0.62, -depth / 2.0 - 0.07), recess)
         _box(root, "WindowShadow", Vector3(0.84, 0.78, 0.06), Vector3(wx, height * 0.62, -depth / 2.0 - 0.13), _mat(Color(0.12, 0.19, 0.20), 0.35))
         _box(root, "WindowSill", Vector3(1.32, 0.13, 0.30), Vector3(wx, height * 0.62 - 0.56, -depth / 2.0 - 0.12), trim)
@@ -578,8 +578,7 @@ func _show_profile_selection() -> void:
     panel.custom_minimum_size = Vector2(0, 0)
     panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    panel.custom_minimum_size.x = 420
-    panel.custom_maximum_size.x = 760
+    panel.custom_minimum_size.x = 640
     var panel_style := StyleBoxFlat.new()
     panel_style.bg_color = Color(0.075, 0.065, 0.055, 1.0)
     panel_style.border_color = Color(0.72, 0.53, 0.25)
@@ -597,16 +596,14 @@ func _show_profile_selection() -> void:
     var scroll := ScrollContainer.new()
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    scroll.custom_maximum_size.y = 620
+    scroll.custom_minimum_size = Vector2(0, 430)
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     panel.add_child(scroll)
     var layout := VBoxContainer.new()
     layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    layout.custom_minimum_size.x = 560
     layout.add_theme_constant_override("separation", 12)
     scroll.add_child(layout)
-
-    var heading := Label.new()
-    layout.add_theme_constant_override("separation", 14)
-    panel.add_child(layout)
 
     var heading := Label.new()
     heading.text = "اختر مسارك القصصي"
@@ -675,6 +672,7 @@ func _continue_saved_game() -> void:
         return
     if profile_layer != null:
         profile_layer.visible = false
+    _apply_story_path()
     _start_game()
 
 func _style_story_choice(button: Button) -> void:
@@ -694,6 +692,7 @@ func _style_story_choice(button: Button) -> void:
     button.add_theme_stylebox_override("pressed", hover)
     button.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84))
     button.add_theme_font_size_override("font_size", 18)
+    button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _select_story_path(path_id: String) -> void:
     if path_id not in ["community", "counterpart"]:
@@ -707,6 +706,7 @@ func _select_story_path(path_id: String) -> void:
         push_error("Could not save story path selection.")
         return
     profile_layer.visible = false
+    _apply_story_path()
     _start_game()
 
 func _start_game() -> void:
@@ -780,3 +780,19 @@ func _load_saved_position() -> void:
     var coords: Variant = data.get("player_position", [])
     if coords is Array and coords.size() == 3:
         player.global_position = Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
+
+func _apply_story_path() -> void:
+    if village_npc == null:
+        return
+    if selected_story_path == "community":
+        village_npc.set("dialogue_lines", PackedStringArray([
+            "أهلاً بك يا ضيفنا. القرية تحتاج كل يد تساعد.",
+            "هناك صندوق مؤونة عند الساحة. العائلات تنتظره.",
+            "احمله إلى البيت الأول، وسنحفظ حكاية هذا المكان معاً."
+        ]))
+    elif selected_story_path == "counterpart":
+        village_npc.set("dialogue_lines", PackedStringArray([
+            "لا أعرفك، لكن الجميع هنا يراقب كل خطوة تخطوها.",
+            "كل قرار تأخذه له ثمن، حتى لو بدا صغيراً.",
+            "خذ صندوق المؤونة إلى الساحة، وسترى كيف يتغير الناس من حولك."
+        ]))
